@@ -97,6 +97,33 @@ h1.brand-t{font-family:var(--serif);font-size:30px;font-weight:700;letter-spacin
 .fld input:focus,.fld select:focus{outline:2px solid var(--accent-soft);border-color:var(--accent)}
 .fld.wide{grid-column:span 2}
 .hint{font-size:11.5px;color:var(--ink3);line-height:1.5}
+.base-sw{display:inline-flex;border:1px solid var(--line2);border-radius:7px;overflow:hidden;margin:8px 0 14px}
+.base-sw button{border:0;background:#fff;color:var(--ink2);font:inherit;font-size:12.5px;
+  padding:7px 15px;cursor:pointer;line-height:1.2;transition:background .12s}
+.base-sw button+button{border-left:1px solid var(--line2)}
+.base-sw button.on{background:var(--accent-soft);color:var(--accent);font-weight:600}
+.sb-grid{display:grid;grid-template-columns:repeat(auto-fit,minmax(232px,1fr));gap:12px}
+.sb-cell{border:1px solid var(--line2);border-radius:8px;padding:11px 13px;background:#fff}
+.sb-cell.hit{border-color:var(--accent);box-shadow:0 0 0 2px var(--accent-soft)}
+.sb-cell .t{font-size:11.5px;letter-spacing:1.4px;color:var(--ink3)}
+.sb-cell .g{font-family:var(--mono);font-size:17px;font-weight:600;margin:3px 0 1px;word-break:break-all}
+.sb-cell .row{display:flex;gap:14px;align-items:baseline;margin-top:7px}
+.sb-cell .row .u{font-size:11.5px;color:var(--ink3)}
+.sb-cell .row .n{font-family:var(--mono);font-size:23px;font-weight:600;line-height:1.1;color:var(--ink2)}
+.sb-cell .row .n.on{color:var(--accent)}
+.sb-cell .row .n.big{font-size:30px}
+.sb-struct{font-family:var(--mono);font-size:12.5px;color:var(--ink2);margin-top:6px;word-break:break-all;line-height:1.7}
+.sb-struct i{font-style:normal;background:#f7f5f0;border:1px solid var(--line2);border-radius:3px;padding:1px 4px}
+.sb-struct i.hl{background:var(--accent-soft);border-color:var(--accent);color:var(--accent);font-weight:600}
+.sb-struct u{text-decoration:none;color:var(--ink3);font-size:11px}
+.sb-none{font-size:12px;color:var(--warn);margin-top:6px;line-height:1.6}
+.sb-card{border:1px solid var(--line2);border-radius:8px;padding:11px 13px;background:#fff}
+.sb-tool{margin-top:16px;padding-top:14px;border-top:1px dashed var(--line)}
+.sb-tool label{display:block;font-size:12.5px;color:var(--ink3);margin-bottom:6px}
+.sb-tool input{width:100%;max-width:420px;font-family:var(--mono);font-size:13.5px;
+  padding:7px 10px;border:1px solid var(--line2);border-radius:6px;background:#fff;color:var(--ink)}
+.sb-tool input:focus{outline:2px solid var(--accent-soft);border-color:var(--accent)}
+.sb-out{margin-top:10px}
 
 .btn{
   font-family:var(--sans);font-size:14px;font-weight:600;letter-spacing:1px;
@@ -428,6 +455,21 @@ tr.sumrow td{background:#faf7f0;font-weight:600}
 @media print{ .pcell{break-inside:avoid} .plate{break-inside:avoid} }
 .plate-bar{display:flex;gap:10px;align-items:center;margin-top:12px;flex-wrap:wrap}
 .plate-bar .hint{font-size:11.5px;color:var(--ink3)}
+/* 2026-11-29 师命：导出/分享置顶，滚动时始终可见 */
+.plate-bar.top-actions{
+  position:sticky;top:0;z-index:80;
+  margin:0 0 16px;padding:7px 9px;gap:7px;
+  background:rgba(251,250,246,.96);
+  border:1px solid var(--line);border-radius:12px;
+  box-shadow:0 2px 10px rgba(60,45,25,.06);
+  backdrop-filter:blur(8px);
+}
+/* 置顶栏只放三个按钮，按钮文案已自解释；隐藏 hint 避免滚动时长期占位 */
+.plate-bar.top-actions .hint{display:none}
+.plate-bar.top-actions .btn.sm{font-size:11px;padding:4px 8px;letter-spacing:0}
+@media (max-width:640px){
+  .plate-bar.top-actions{top:0;padding:6px 8px}
+}
 
 /* ===== 养生穴位（2026-11-20 加，照元宝版浅紫卡风格）===== */
 .acu-sec{margin-top:14px}
@@ -455,6 +497,14 @@ tr.sumrow td{background:#faf7f0;font-weight:600}
 </head>
 <body>
 <div class="wrap">
+
+  <!-- 2026-11-29 师命：导出 / 分享功能置顶（从「命盘概要」移来，不复制，避免重复按钮） -->
+  <div class="plate-bar top-actions no-print" id="topActions">
+    <button class="btn ghost sm" id="btnExportPlate" type="button">⤓ 导出命盘长图（PNG）</button>
+    <button class="btn sm" id="btnShareCardHide" type="button">🔒 分享卡 · 隐藏生日</button>
+    <button class="btn ghost sm" id="btnShareCardShow" type="button">👁 分享卡 · 含生日</button>
+    <span class="hint">长图＝阴阳两盘并排（子时两行各两盘）+ 生辰信息；两张分享卡均含姓名 / 半补 / 阳阴缺数 / 五行加权分数 / 灵穴名，只差生日行</span>
+  </div>
 
   <header class="top">
     <div class="brand">
@@ -550,10 +600,6 @@ tr.sumrow td{background:#faf7f0;font-weight:600}
         <div class="legend" id="q-legend"></div>
         <!-- 九宫盘面（2026-11-20 加）：线性格串 → 3×3，0 出盘 -->
         <div class="plates" id="q-plates"></div>
-        <div class="plate-bar">
-          <button class="btn ghost sm" id="btnExportPlate" type="button">⤓ 导出命盘长图（PNG）</button>
-          <span class="hint">阴阳两盘 + 生辰信息，2× 高清，可直接发微信</span>
-        </div>
         <p class="sub" style="margin:8px 0 0">
           盘面符号（原版口径，《卢先生社群答疑》第 274 条）：
           <b>■ 方块＝主魂</b>　<b>▲ 三角＝辅魂</b>　<b style="color:#e04b43">○ 圆圈＝魄</b>　
@@ -770,13 +816,57 @@ tr.sumrow td{background:#faf7f0;font-weight:600}
         <h3><span class="n">10.1</span>阳格怎么算</h3>
         <div id="al-body"></div>
       </div>
+
+      <div class="card" id="card-soulbase">
+        <h3><span class="n">10.2</span>主魂基位 · 10 / 12 进制 <span class="tag a">可切换</span></h3>
+        <p class="sub">同一个格串，按不同的底数读，落在的主魂位不同。
+          判位<b>不看位数、也不按字符串表面取末两位</b>，而是看<b>数根链上那个「结构层」</b> ——
+          即合计的一级数字和 <code>ds(合计)</code>（可为 10 / 11 / 12，故称 12 进制）；
+          再往下折到一位，就是常见的 10 进制数根 <code>rds(合计)</code>。</p>
+        <div class="base-sw" id="baseSw">
+          <button type="button" data-base="12">12 进制 · 不折叠（1–12）</button>
+          <button type="button" data-base="10">10 进制 · 折叠（1–9）</button>
+        </div>
+        <div id="soul-base"></div>
+        <div class="sb-tool">
+          <label for="sbInput">结构验算器 · 粘任意格串，或用竖线写结构（辅魂写不写都能识别）</label>
+          <input id="sbInput" type="text" autocomplete="off"
+                 placeholder="37101  /  29｜11｜2  /  1291121  /  939123">
+          <div class="sb-out" id="sb-out"></div>
+        </div>
+        <div class="note" style="margin-top:14px">
+          <b>12 进制为什么封顶在 12</b>：定位值 = <code>ds(合计)</code>（只折一级，不再往下折）。
+          合计 = <code>S(年) + S(月) + S(日)</code>，其中 <code>S(月) ≤ 9</code>（只有 09 月够）、
+          <code>S(日) ≤ 11</code>（只有 29 日够），故 <code>合计 ≤ S(年) + 20</code>。
+          <ul style="margin:6px 0 6px 18px;padding:0">
+            <li>年份不足 4 位（1–999）：<code>S(年) ≤ 27</code> ⇒ 合计 ≤ 47 ⇒ <code>ds ≤ 11</code>。</li>
+            <li>1000–2998：千位为 1 时 <code>S(年) ≤ 28</code>；千位为 2 时百十个三位不能全 9 ⇒ 同样 ≤ 28
+              ⇒ 合计 ≤ 48 ⇒ <code>ds ≤ 12</code>。<b>这一档是闭合的。</b></li>
+            <li><b>2999 年</b>：<code>S(2999) = 29</code>，而唯一能凑到 20 的日子是 <b>09-29</b>
+              ⇒ 合计 = 49 ⇒ <code>ds = 13</code> ⇒ <b>首次越界</b>（该格 <code>949134</code>）。</li>
+          </ul>
+          <b>结论：年份 ≤ 2998 时，12 进制严格闭合在 1–12；第一反例是 2999-09-29。</b>
+          穷举 1–3100 年、按「真实日历」与「月 1-12 × 日 1-31 全组合」两种口径各扫一遍，
+          越界条目都只有这 1 条。4 位年份内 <code>ds(合计)</code> 的理论最大值就是 13
+          （要出 14 得合计 ≥ 59，而 4 位年份合计最大 56 = 9999-09-29）。
+          本页区间 1900–2101 合计最大 48，故永不出 13；实测 608 种格的最大定位正是 12。
+        </div>
+        <div class="note blue" style="margin-top:10px">
+          <b>三个「主魂」不是一回事，别混</b>：<br>
+          ① <b>阳格末位</b>（<code>阳格[-1]</code>，「灵魂详情」里的主魂）—— 有追加位时会变成追加的那个数字；<br>
+          ② <b>10 进制基位</b> = <code>rds(合计)</code>，上面第 ④ 步的「末位数根」；<br>
+          ③ <b>12 进制基位</b> = <code>ds(合计)</code>，即结构层那一级（10 / 11 / 12 都可能）。<br>
+          本面板给的是 ② 与 ③；① 仍按源码原样呈现在 0.3 与「灵魂详情」里。
+          <b>辅魂与追加位都不改变 ②③</b> —— 它们只改串长，不改合计。
+        </div>
+      </div>
       <div class="card">
-        <h3><span class="n">10.2</span>一致性校验</h3>
+        <h3><span class="n">10.3</span>一致性校验</h3>
         <p class="sub">本页所有数字都由 JS 现算，未硬编码任何结果。</p>
         <div id="al-verify"></div>
       </div>
       <div class="card">
-        <h3><span class="n">10.3</span>移植时发现的六个源侧问题</h3>
+        <h3><span class="n">10.4</span>移植时发现的六个源侧问题</h3>
         <div id="al-issues"></div>
       </div>
     </section>
@@ -5742,7 +5832,8 @@ window.__DATA__={"_meta":{"生成时间":"2026-10-27 10:57:53","来源":["查询
    四柱八字 · 阴阳五行倾向（2026-11-21 师命：替换旧「数字→脏腑」判法）
    依据：
      · 排盘核心 = lunar-javascript（九龙道长 zydx.top 同款 Solar/Lunar/EightChar）
-       交叉验证：1983-05-15 14:30 → 癸亥 丁巳 癸卯 己未（与开源 bazi-tool 一致）。
+       交叉验证：一组虚构生日/钟点 → 癸亥 丁巳 癸卯 己未（与开源 bazi-tool 一致；
+       按 SOUL C8 仅保留四柱结果作算法锚点，不记录真实生日）。
      · 五行量化 = 公开子平算法：天干 1.0、地支本气 1.0 + 藏干各 0.3；
        月令旺衰 旺×1.5 / 相×1.2 / 休×0.8 / 囚×0.5 / 死×0.2。
      · 身强身弱 = 得令（月令）+ 得地（通根）+ 得生（印星透干），三项计数。
@@ -6342,7 +6433,8 @@ window.__DATA__={"_meta":{"生成时间":"2026-10-27 10:57:53","来源":["查询
       localStorage.setItem('ch_region', state.region);
       localStorage.setItem('ch_region_src', state.regionSource);
     } catch (e) { }
-    if (state.f) userRun();
+    /* 只重绘食养区，绝不走 userRun()（那会触发自动留痕） */
+    if (state.f) { try { renderEx(); } catch (e) { } }
   }
   function geoLocate() {
     state.regionTried = true;
@@ -6929,7 +7021,8 @@ window.__DATA__={"_meta":{"生成时间":"2026-10-27 10:57:53","来源":["查询
     if (state.saveNext) autoSave(Object.assign({}, f), r);
   }
 
-  /* 用户主动查询才留痕；init() 的自动试算、载入历史重算都不写表 */
+  /* 用户主动查询才留痕：只有点「开始解读」走 userRun；init() 自动试算、载入历史重算、
+     改参数（change）、钟点/出生地联动、生日框回车，一律走 run()，都不写表（老师 12-07） */
   function userRun() {
     state.saveNext = true;
     try { run(); } finally { state.saveNext = false; }
@@ -7162,6 +7255,7 @@ window.__DATA__={"_meta":{"生成时间":"2026-10-27 10:57:53","来源":["查询
       '<dt>魄（' + (a.po ? a.po.length : 0) + ' 位）</dt><dd><code>' + esc((a.po || []).join('')) + '</code></dd>' +
       '<dt>升魂（UP）</dt><dd>' + (a.up && a.up.length ? '<code>' + esc(a.up.join('')) + '</code>' : '无') + '</dd>' +
       '<dt>主魂</dt><dd>' + esc(sd.mainSoul || '—') + '</dd>' +
+      '<dt>主魂基位</dt><dd id="qs-base">' + structBaseText() + '</dd>' +
       '<dt>辅魂</dt><dd>' + esc(sd.auxSoul || '无') + ' <span style="color:var(--ink3)">' + esc(sd.auxNote || '') + '</span></dd>' +
       '<dt>升级说明</dt><dd>' + esc(sd.upNote || '') + '</dd>' +
       '</dl>' +
@@ -8326,6 +8420,269 @@ window.__DATA__={"_meta":{"生成时间":"2026-10-27 10:57:53","来源":["查询
     $('st-detail').innerHTML = html;
   }
 
+  /* ══════════ 10 · 主魂基位（10 / 12 进制） ══════════
+     结构层 = yangCalc 里的 ivs：数根链上「仍 ≥10」的那些值，必为两位数。
+     12 进制定位 = ds(合计)（链上第二段；若 ds(合计) < 10，则与末位相同）
+     10 进制定位 = rds(合计)（链上末位 / 路线 B 时就是合计本身）
+     ⚠ 本页的 ds / rds 只存在于「基础工具」那个 script 块的闭包里，本块够不到，
+       所以这里自带 sbDs / sbRds（语义与源头一致：十进制数字和 / 反复折叠到 <10）。 */
+  function sbDs(n) {
+    var s = String(n), t = 0;
+    for (var i = 0; i < s.length; i++) { var c = s.charAt(i); if (c >= '0' && c <= '9') t += +c; }
+    return t;
+  }
+  function sbRds(n) { var v = +n; while (v >= 10) v = sbDs(v); return v; }
+
+  var SOULBASE_KEY = 'ch_soulbase';
+  var SOULBASE = (function () {
+    try { return localStorage.getItem(SOULBASE_KEY) === '10' ? 10 : 12; } catch (e) { return 12; }
+  })();
+  var SOULBASE_MAXYEAR = 2998;   /* 12 进制 1–12 闭合的年份上限 */
+
+  /* 反解任意格串。判据三条，缺一即判该解析无效：
+     ① 结构层第一段 = 合计，必为两位数（10–65：4 位年份上限 56，5 位上限 65）；
+     ② 结构层若还有下一段，必须恰好等于 ds(上一段)；
+     ③ 末位必须等于 rds(合计)。第三条把 71 之类的假解挡掉。 */
+  function parseGridStruct(s, upLen) {
+    s = String(s || '').replace(/[^0-9]/g, '');
+    if (!s) return null;
+    /* upLen：引擎给的辅魂位数（阳格 / 调整格能拿到）。有它就先从这一位试，
+       免得「12」被当两位辅魂还是当辅魂+合计的歧义各说一套。 */
+    var ks = [], kmax = Math.min(4, s.length - 2);
+    if (typeof upLen === 'number' && upLen >= 0 && upLen <= kmax) ks.push(upLen);
+    for (var k0 = 0; k0 <= kmax; k0++) if (ks.indexOf(k0) < 0) ks.push(k0);
+    var cands = [];
+    for (var ki = 0; ki < ks.length; ki++) {
+      var k = ks[ki];
+      var tot = +(s.charAt(k) + s.charAt(k + 1));
+      if (!(tot >= 10 && tot <= 65)) continue;
+      var chain = [tot], i = k + 2, bad = false;
+      while (true) {
+        var nx = sbDs(chain[chain.length - 1]);
+        if (nx < 10) break;
+        if (i + 1 < s.length && +(s.charAt(i) + s.charAt(i + 1)) === nx) { chain.push(nx); i += 2; }
+        else { bad = true; break; }
+      }
+      if (bad || i >= s.length) continue;
+      if (+s.charAt(i) !== sbRds(tot)) continue;
+      cands.push({ up: s.slice(0, k), chain: chain, main: +s.charAt(i),
+                   extra: s.slice(i + 1), grid: s, route: 'A', parsed: true });
+    }
+    if (cands.length) return cands[0];
+
+    /* ---- 路线 B 反解：parts = 辅魂 + [年月日数根 ×3] + [合计] + 追加。
+       合计 = 那三位数根之和（必 < 10），且必须正好等于紧随其后的那一位。
+       这条约束足够强，能把 02114 解成「0 辅魂 + 合计 4」而不是字面上的 11。 ---- */
+    for (var kB = 0; kB + 3 < s.length && kB <= 4; kB++) {
+      var n1 = +s.charAt(kB), n2 = +s.charAt(kB + 1), n3 = +s.charAt(kB + 2);
+      var tB = n1 + n2 + n3;
+      if (tB >= 10) continue;
+      if (+s.charAt(kB + 3) !== tB) continue;
+      return { up: s.slice(0, kB), chain: [], main: tB, extra: s.slice(kB + 4),
+               grid: s, route: 'B', parsed: true };
+    }
+
+    /* ---- MultiSoul：固定 9 位，合计恒为 10 ⇒ 数根恒为 1。
+       9 位的合法阳格只有「路线 A」与「MultiSoul」，A 已在上面排除，故此处判它。 ---- */
+    if (s.length === 9) {
+      return { up: '', chain: [], main: 1, extra: '', grid: s,
+               route: 'MultiSoul', parsed: true };
+    }
+    return null;
+  }
+
+  /* 引擎结果取结构：只借用引擎的 route 与辅魂位数这两个「先验」，
+     解析仍走上面唯一的 parseGridStruct —— 全页只有一套拆解逻辑，不搞两套实现打架。 */
+  function structOfParts(a) {
+    if (!a || a.parts == null) return null;
+    var g = (Object.prototype.toString.call(a.parts) === '[object Array]') ? a.parts.join('') : String(a.parts);
+    var upLen = (a.up || []).length;
+    var st = parseGridStruct(g, upLen);
+    if (st) {
+      if (a.route) st.route = a.route;
+      st.grid = g; st.parsed = false;
+      return st;
+    }
+    if (a.route === 'MultiSoul') {
+      return { up: '', chain: [], main: a.main, extra: '', grid: g, route: 'MultiSoul', parsed: false };
+    }
+    if (a.route === 'B') {
+      return { up: (a.up || []).join(''), chain: [], main: a.main, extra: (a.extra || []).join(''),
+               grid: g, route: 'B', parsed: false };
+    }
+    return null;
+  }
+
+  function baseOfStruct(st) {
+    if (!st) return null;
+    return {
+      b12: st.chain.length >= 2 ? st.chain[1] : st.main,
+      b10: st.main,
+      none: st.chain.length === 0
+    };
+  }
+
+  function sbStructHTML(st, b, isYin) {
+    var seg = [], gap = ' <span style="color:var(--line2)">｜</span> ';
+    if (st.up) seg.push('<i>' + esc(st.up) + '</i><u>辅魂</u>');
+    if (st.chain.length) {
+      st.chain.forEach(function (c, i) {
+        var hl = (st.chain.length >= 2 && i === 1) ? ' class="hl"' : '';
+        seg.push('<i' + hl + '>' + c + '</i>' + (i === 0 ? '<u>合计</u>' : '<u>结构层</u>'));
+      });
+      seg.push('<i>' + esc(String(st.main)) + '</i><u>末位</u>');
+    } else {
+      /* 无两位结构层只有两种来源：路线 B（合计 < 10）与 MultiSoul 九位特例。
+         两种情形 12 进制与 10 进制同位，都等于合计本身 —— 这点必须写在段标上，
+         否则读者会以为是解析失败。 */
+      var tg = (st.route === 'MultiSoul') ? 'MultiSoul 特例' : '合计＝末位 · 路线 B';
+      seg.push('<i>' + esc(String(st.main)) + '</i><u>' + tg + '</u>');
+    }
+    if (st.extra) seg.push('<i>' + esc(st.extra) + '</i><u>追加</u>');
+    return '<div class="sb-struct">' + seg.join(gap) + '</div>';
+  }
+
+  function sbCard(label, st, isYin) {
+    if (!st) {
+      return '<div class="sb-cell"><div class="t">' + esc(label) + '</div>' +
+        '<div class="sb-none">这串反解不出两位数结构层（结果为空或超范围日期）。' +
+        '若它是正常排盘结果，说明合计 &lt; 10（路线 B）或属 MultiSoul 特例 —— 两种进制同位，' +
+        '定位值等于合计，见 0.3。</div></div>';
+    }
+    var b = baseOfStruct(st);
+    var on12 = SOULBASE === 12;
+    var hit = (on12 ? b.b12 : b.b10);
+    var over = b.b12 > 12;
+    var row = '<div class="row">' +
+      '<div><div class="u">12 进制</div><div class="n' + (on12 ? ' on big' : '') + '">' + b.b12 + '</div></div>' +
+      '<div><div class="u">10 进制</div><div class="n' + (on12 ? '' : ' on big') + '">' + b.b10 + '</div></div>' +
+      '</div>';
+    return '<div class="sb-cell' + (on12 ? ' hit' : '') + '">' +
+      '<div class="t">' + esc(label) + '　<span style="font-family:var(--mono);letter-spacing:0">' +
+      esc(st.grid) + '</span></div>' +
+      sbStructHTML(st, b, isYin) + row +
+      (over ? '<div class="sb-none">合计 ' + st.chain[0] + ' 的 ds = ' + b.b12 +
+        ' &gt; 12 ⇒ 已越出「12 进制」闭合区，请核对年份是否 &gt; ' + SOULBASE_MAXYEAR + '。</div>' : '') +
+      '</div>';
+  }
+
+  function renderSoulBase() {
+    var host = $('soul-base');
+    if (!host) return;
+    if (!state.res) { host.innerHTML = '<p class="hint">先排一次盘，这里会显示当天的阳格 / 阴格结构层与两种进制的定位值。</p>'; return; }
+    var r = state.res, a = r.a || {}, b = r.b || {};
+    var cells = [];
+    cells.push(sbCard('阳格 · 当天', structOfParts(a) || parseGridStruct(r.yang), false));
+    cells.push(sbCard('阴格 · 当天', parseGridStruct(r.yin), true));
+    if (r.isZishi) {
+      cells.push(sbCard('阳格 · 子时调整', structOfParts(b) || parseGridStruct(r.yang1), false));
+      cells.push(sbCard('阴格 · 子时调整', parseGridStruct(r.yin1), true));
+    }
+    host.innerHTML = '<div class="sb-grid">' + cells.join('') + '</div>' +
+      '<p class="hint" style="margin-top:10px">高亮框＝当前选中的进制系统。' +
+      '定位值是 <b>算法落位</b>，不是吉凶判断；同一格两种读法可以差一位以上，' +
+      '这正是 <code>37101</code>（10 进制 1 / 12 进制 10）这类串的分歧来源。</p>';
+  }
+
+  function sbVerdict(st, tag) {
+    var b = baseOfStruct(st);
+    return '<div class="sb-card">' +
+      '<div style="font-family:var(--mono);font-size:18px;font-weight:600;word-break:break-all">' +
+      esc(tag) + '</div>' + sbStructHTML(st, b, false) +
+      '<div class="row" style="display:flex;gap:20px;align-items:baseline;margin-top:8px">' +
+      '<div><div class="u" style="font-size:11.5px;color:var(--ink3)">12 进制 · 不折叠</div>' +
+      '<div style="font-family:var(--mono);font-size:26px;font-weight:600;color:var(--accent)">' + b.b12 + '</div></div>' +
+      '<div><div class="u" style="font-size:11.5px;color:var(--ink3)">10 进制 · 折叠</div>' +
+      '<div style="font-family:var(--mono);font-size:26px;font-weight:600;color:var(--ink2)">' + b.b10 + '</div></div>' +
+      '<div><div class="u" style="font-size:11.5px;color:var(--ink3)">形态</div>' +
+      '<div style="font-family:var(--mono);font-size:17px;font-weight:600;color:var(--ink2)">' +
+      (st.chain.length ? st.chain.length + ' 段链'
+        : (st.route === 'MultiSoul' ? 'MultiSoul' : '路线 B')) + '</div></div>' +
+      '</div>' +
+      (b.b12 > 12 ? '<div class="sb-none">ds(合计) = ' + b.b12 + ' &gt; 12 ⇒ 越出 12 进制（年份 &gt; ' +
+        SOULBASE_MAXYEAR + ' 才会出现）</div>' : '') +
+      '</div>';
+  }
+
+  function renderSbOut() {
+    var el = $('sbInput'), out = $('sb-out');
+    if (!out) return;
+    var t = el ? String(el.value || '').trim() : '';
+    if (!t) {
+      out.innerHTML = '<p class="hint">输入即算：<code>37101</code> ⇒ 12 进制 10 / 10 进制 1；' +
+        '<code>29｜11｜2</code> ⇒ 12 进制 11 / 10 进制 2；<code>1291121</code> ⇒ 12 进制 11（辅魂 1、追加 1 不影响定位）。</p>';
+      return;
+    }
+    var st = parseGridStruct(t);
+    if (!st) {
+      out.innerHTML = '<div class="note warn" style="margin:0">' +
+        '<b>未检出两位数结构层</b>：这不是一条含「合计 ≥ 10」的串 —— 只可能是路线 B（合计 &lt; 10，' +
+        '合计本身即末位）或 MultiSoul 九位特例。这两种情形 <b>10 进制与 12 进制同位</b>，' +
+        '定位值等于该格末位前的合计（路线 B），请用上面排盘结果核对。<br>' +
+        '若你确定它含结构层，检查是否漏写了合计那两位（如把 <code>37｜10｜1</code> 写成 <code>31</code>）。</div>';
+      return;
+    }
+    var chk;
+    if (st.chain.length) {
+      chk = '反解校验：结构层首段 <b>' + st.chain[0] + '</b> ＝ 合计；' +
+        (st.chain.length >= 2 ? '第二段 <b>' + st.chain[1] + '</b> ＝ ds(' + st.chain[0] + ')；' : '') +
+        '末位 <b>' + st.main + '</b> ＝ rds(' + st.chain[0] + ')' + sbTailNote(st);
+    } else if (st.route === 'MultiSoul') {
+      chk = '反解校验：9 位、无两位数结构层 ⇒ 判为 <b>MultiSoul</b> 九位形态（合计恒为 10，数根 1）' + sbTailNote(st);
+    } else {
+      chk = '反解校验：前三位年月日数根之和 ＝ <b>' + st.main + '</b>（&lt; 10）⇒ 判为 <b>路线 B</b>，' +
+        '合计本身即末段，12 进制与 10 进制同位' + sbTailNote(st);
+    }
+    out.innerHTML = sbVerdict(st, t) + '<p class="hint" style="margin-top:8px">' + chk + '。</p>';
+  }
+
+  function sbTailNote(st) {
+    return (st.extra ? '；尾部 ' + esc(st.extra) + ' 为追加位（不参与定位）' : '') +
+           (st.up ? '；前部 ' + esc(st.up) + ' 为辅魂（不参与定位）' : '');
+  }
+
+  function structBaseText() {
+    if (!state.res) return '—';
+    var st = structOfParts(state.res.a) || parseGridStruct(state.res.yang);
+    var b = baseOfStruct(st);
+    if (!b) return '—';
+    var on12 = SOULBASE === 12;
+    return '<b style="font-family:var(--mono);font-size:15px;color:var(--accent)">' + (on12 ? b.b12 : b.b10) + '</b>' +
+      '<span style="color:var(--ink3)">　' + (on12 ? '12 进制（不折叠）' : '10 进制（折叠）') + '</span>' +
+      '<span style="color:var(--ink3)">　另读 ' + (on12 ? '10 进制 ' + b.b10 : '12 进制 ' + b.b12) + '</span>' +
+      (b.b12 > 12 ? '<span class="tag warn">越界</span>' : '');
+  }
+
+  function syncStructBaseLine() {
+    var el = $('qs-base');
+    if (el) el.innerHTML = structBaseText();
+  }
+
+  function bindSoulBase() {
+    var sw = $('baseSw');
+    function paint() {
+      if (!sw) return;
+      Array.prototype.forEach.call(sw.querySelectorAll('button[data-base]'), function (b2) {
+        b2.classList.toggle('on', +b2.getAttribute('data-base') === SOULBASE);
+      });
+    }
+    paint();
+    if (sw) {
+      sw.addEventListener('click', function (e) {
+        var btn = e.target && e.target.closest ? e.target.closest('button[data-base]') : null;
+        if (!btn) return;
+        var v = +btn.getAttribute('data-base');
+        if (v !== 10 && v !== 12) return;
+        SOULBASE = v;
+        try { localStorage.setItem(SOULBASE_KEY, String(v)); } catch (e2) { }
+        paint(); renderSoulBase(); renderSbOut(); syncStructBaseLine();
+      });
+    }
+    var inp = $('sbInput');
+    if (inp) inp.addEventListener('input', renderSbOut);
+    renderSbOut();
+  }
+
   /* ══════════ 10 算法与校验 ══════════ */
   function renderAl() {
     var r = state.res, f = state.f, a = r.a;
@@ -8379,6 +8736,7 @@ window.__DATA__={"_meta":{"生成时间":"2026-10-27 10:57:53","来源":["查询
       '有追加位时（第 ⑤ 步凑满 3 个追加）末位会是追加的那个数字，两者就不再相等 —— 这是源侧命名遗留，本页照原样呈现。' +
       '本例：末位数根 <b>' + esc(String(a.main)) + '</b>，阳格末位（主魂）<b>' + esc(a.soulDetail.mainSoul) + '</b>。</div>';
     $('al-body').innerHTML = html;
+    renderSoulBase();
 
     $('al-verify').innerHTML =
       '<div class="grid3">' +
@@ -8448,8 +8806,13 @@ window.__DATA__={"_meta":{"生成时间":"2026-10-27 10:57:53","来源":["查询
   }
 
   function plateSVG(r, f) {
-    var W = 700, M = 36, CW = W - M * 2;      /* 内容宽 628 */
-    var CELL = 200, GAP = 14;                  /* 3×200 + 2×14 = 628 */
+    /* 2026-11-29 师命：阴阳两盘并排一行；子时则两行（当天 / 调整各一行，每行两盘）。
+       保留原 200px 格宽保证字可读，画布横向加宽；导出仍为 2× 高清。 */
+    var M = 36, CELL = 200, GAP = 14, PGAP = 20;
+    var CW = 3 * CELL + 2 * GAP;               /* 单盘宽 628 */
+    var CARDH = 30 + 3 * CELL + 2 * GAP + 14 + CELL + 34 + 36;
+    var W = M * 2 + CW * 2 + PGAP;             /* 两列总宽 1348 */
+    var COLX = [M, M + CW + PGAP];
     var FF = 'Microsoft YaHei,PingFang SC,Noto Sans SC,sans-serif';
     var SER = 'Songti SC,SimSun,serif';
     var INK = '#1e1b17', INK2 = '#5c564d', INK3 = '#8b8478', LINE = '#e5dfd4',
@@ -8494,20 +8857,17 @@ window.__DATA__={"_meta":{"生成时间":"2026-10-27 10:57:53","来源":["查询
       '" stroke="' + LINE + '"/>');
     y += 18;
 
-    /* ---- 两副盘：竖向排，长图适合手机看 ---- */
+    /* ---- 两副盘：横向并排；子时再排一行「调整」 ---- */
     var po = (r.a && r.a.po) || '', lnPo = (r.a && r.a.lunarPo) || '';
     var sd = (r.a && r.a.soulDetail) || {};
 
-    function onePlate(label, grid, que, pps, who, whenTxt) {
+    function onePlate(label, grid, que, pps, who, whenTxt, px, top) {
       var g = String(grid || ''), q = String(que || ''), pp = String(pps || '');
-      var top = y;
-      /* 卡高：标题 30 + 3×CELL + 2×GAP + 0格(CELL) + gap 14 + 注 34 + padding 36 */
-      var cardH = 30 + 3 * CELL + 2 * GAP + 14 + CELL + 34 + 36;
-      R(M, top, CW, cardH, '#ffffff', LINE, false, 12);
-      var ix = M + 18, iy = top + 18;
+      R(px, top, CW, CARDH, '#ffffff', LINE, false, 12);
+      var ix = px + 18, iy = top + 18;
       T(ix, iy + 16, label, 17.5, BLUE, null, '700', SER);
       T(ix + 160, iy + 16, svgEsc(g || '—'), 15, INK3, null, null, 'Consolas,monospace');
-      if (whenTxt) T(M + CW - 18, iy + 16, svgEsc(whenTxt), 12, INK3, 'end');
+      if (whenTxt) T(px + CW - 18, iy + 16, svgEsc(whenTxt), 12, INK3, 'end');
       iy += 30;
       function cell(d, x0, y0, side) {
         var k = String(d);
@@ -8552,11 +8912,12 @@ window.__DATA__={"_meta":{"生成时间":"2026-10-27 10:57:53","来源":["查询
       T(ix, z0y + CELL + 22, '0（' + (D.DIGIT_ORGAN['0'] || '小肠') + '）' + zt +
         '　·　■ 主魂　▲ 辅魂　○ 魄　★ 缺漏（重复几个＝出现几次）' +
         (who === 'yang' ? '' : '　·　阴格无主魂/辅魂口径'), 12, INK3);
-      y = top + cardH + 24;
     }
 
-    onePlate('阳格九宫 · 当天', r.yang, r.yangQue, po, 'yang', r.date);
-    onePlate('阴格九宫 · 当天', r.yin, r.yinQue, lnPo, 'yin', r.date);
+    /* 2026-11-29 师命：标题去掉「· 当天」（子时调整盘仍保留「· 调整」以区分） */
+    onePlate('阳格九宫', r.yang, r.yangQue, po, 'yang', r.date, COLX[0], y);
+    onePlate('阴格九宫', r.yin, r.yinQue, lnPo, 'yin', r.date, COLX[1], y);
+    y += CARDH + 24;
     if (r.isZishi && r.b) {
       var bp = (r.b && r.b.po) || '', blp = (r.b && r.b.lunarPo) || '';
       var bsd = (r.b && r.b.soulDetail) || {};
@@ -8569,8 +8930,9 @@ window.__DATA__={"_meta":{"生成时间":"2026-10-27 10:57:53","来源":["查询
       T(M, y - 12, '—— ' + swTxt + ' → 调整格 ' + svgEsc(r.adjDate) +
         '　·　共 4 格：当天阳/阴 + 调整阳/阴 ——', 14, BLUE);
       y += 12;
-      onePlate('阳格九宫 · 调整', r.yang1, r.yangQue1, bp, 'yang', r.adjDate);
-      onePlate('阴格九宫 · 调整', r.yin1, r.yinQue1, blp, 'yin', r.adjDate);
+      onePlate('阳格九宫 · 调整', r.yang1, r.yangQue1, bp, 'yang', r.adjDate, COLX[0], y);
+      onePlate('阴格九宫 · 调整', r.yin1, r.yinQue1, blp, 'yin', r.adjDate, COLX[1], y);
+      y += CARDH + 24;
       sd = savedSd;
     }
 
@@ -8619,6 +8981,127 @@ window.__DATA__={"_meta":{"生成时间":"2026-10-27 10:57:53","来源":["查询
     img.src = 'data:image/svg+xml;charset=utf-8,' + encodeURIComponent(svg);
   }
 
+  /* ── 分享卡两版（2026-11-29 师命：分隐藏生日 / 含生日两种）────────────
+     老师最终样式：白底黑字一行「阳格 121121 + 阴格 1167」（2026-11-29 师命把 × 改 +）。
+     2026-11-29 追加：卡面补姓名、半补、阳/阴缺数（子时再补调整格三行）、
+     五行综合倾向得分（含藏干 + 月令旺衰加权，取 state.bazi 同源数据）、
+     养生穴位 · 灵穴推荐的简短穴位名（不做卡片，取 ACUPOINT 同源数据）。
+     两版主行完全一致；隐藏版只去掉生日 / 时辰 / 农历，解读信息两版都保留。
+     文件名隐藏版带姓名 + 两个格、不带生日；含生日版才带生日。
+     走与长图相同的「手写 SVG → Image → canvas → PNG」，零外链依赖。 */
+  function shareCardSVG(r, f, hideBirth) {
+    var W = 900, X = W / 2;
+    /* 字体列表不得内嵌双引号：外层 font-family="..." 会被提前闭合 → SVG 非法 → Image 解码失败。 */
+    var SER = 'Songti SC,SimSun,serif';
+    var INK = '#17150f', SUB = '#8b8478';
+    function digitTxt(s) {
+      var a = String(s || '').split('').filter(Boolean);
+      if (!a.length) return '无';
+      return a.map(function (d) {
+        return d + (D.DIGIT_ORGAN[d] ? '（' + D.DIGIT_ORGAN[d] + '）' : '');
+      }).join('  ');
+    }
+    /* 灵穴只取简短穴位名（与养生穴位栏同源 ACUPOINT）：末位先天主穴、其余先天辅穴、缺数后天补穴 */
+    function pushPt(arr, d, seen) {
+      if (ACUPOINT[d] && !seen[d]) { arr.push(ACUPOINT[d].pt + '穴'); seen[d] = 1; }
+    }
+    function acuMain(grid) {
+      var g = String(grid || ''), a = [], seen = {}, i;
+      if (g.length) pushPt(a, g.charAt(g.length - 1), seen);
+      for (i = 0; i < g.length - 1; i++) pushPt(a, g.charAt(i), seen);
+      return a.length ? a.join('、') : '无';
+    }
+    function acuBu(que) {
+      var q = String(que || ''), a = [], seen = {}, i;
+      for (i = 0; i < q.length; i++) pushPt(a, q.charAt(i), seen);
+      return a.length ? a.join('、') : '无';
+    }
+    var rows = [
+      '半补 ' + digitTxt(r.half),
+      '阳缺 ' + digitTxt(r.yangQue),
+      '阴缺 ' + digitTxt(r.yinQue)
+    ];
+    if (r.isZishi) {
+      rows.push('调整半补 ' + digitTxt(r.half1));
+      rows.push('调整阳缺 ' + digitTxt(r.yangQue1));
+      rows.push('调整阴缺 ' + digitTxt(r.yinQue1));
+    }
+    /* 五行综合倾向得分（含藏干 + 月令旺衰加权）：与「八字·阴阳」栏同源 state.bazi */
+    if (state.bazi) {
+      var b = state.bazi;
+      rows.push('五行加权 ' + b.ranked.map(function (wx) {
+        return wx + ' ' + b.pct[wx] + '%/' + Number(b.weighted[wx]).toFixed(1);
+      }).join(' · '));
+      rows.push('主导 ' + (b.dominant || '—') + ' · 最弱 ' + (b.weakest || '—') +
+        (b.wangApplied && b.wangApplied.length ? ' · 月令 ' + b.wangApplied.join('、') : ''));
+    }
+    /* 养生穴位 · 灵穴推荐：只列简短穴位名，不做卡片（2026-11-29 师命） */
+    rows.push('灵穴·先天 阳 ' + acuMain(r.yang) + ' ｜ 阴 ' + acuMain(r.yin));
+    rows.push('灵穴·后天 阳 ' + acuBu(r.yangQue) + ' ｜ 阴 ' + acuBu(r.yinQue));
+    if (!hideBirth) {
+      var lunarTxt = state.lunar
+        ? '农历 ' + state.lunar.y + ' 年 ' + (state.lunar.leap ? '闰' : '') + state.lunar.m + ' 月 ' + state.lunar.d + ' 日'
+        : '';
+      rows.push([f.birth || '', f.shichen || '', f.gender === 'male' ? '男' : '女', lunarTxt]
+        .filter(Boolean).join(' · '));
+    }
+    var Y0 = 172, STEP = 40;
+    var H = Y0 + (rows.length - 1) * STEP + 62;
+    var o = [];
+    o.push('<rect width="' + W + '" height="' + H + '" fill="#ffffff"/>');
+    /* 姓名单列一行（2026-11-29 师命补）：主行仍严格保留老师截图的极简样式 */
+    if (f.name) {
+      o.push('<text x="' + X + '" y="52" text-anchor="middle" font-size="26" ' +
+        'font-weight="600" fill="' + INK + '" font-family="' + SER + '">' +
+        svgEsc(f.name) + '</text>');
+    }
+    /* 主行：阳格 XXXXX + 阴格 YYYY —— 保持截图的极简样式，符号按师命用 + */
+    o.push('<text x="' + X + '" y="124" text-anchor="middle" font-size="58" ' +
+      'font-weight="700" fill="' + INK + '" font-family="' + SER + '">' +
+      '阳格 ' + svgEsc(r.yang || '—') + ' + 阴格 ' + svgEsc(r.yin || '—') + '</text>');
+    for (var i = 0; i < rows.length; i++) {
+      var fs = rows[i].length > 26 ? 18 : 21;
+      o.push('<text x="' + X + '" y="' + (Y0 + i * STEP) + '" text-anchor="middle" ' +
+        'font-size="' + fs + '" fill="' + INK + '" font-family="' + SER + '">' +
+        svgEsc(rows[i]) + '</text>');
+    }
+    o.push('<text x="' + X + '" y="' + (H - 22) + '" text-anchor="middle" ' +
+      'font-size="19" fill="' + SUB + '" font-family="' + SER + '">' +
+      '慈海九宫格 · ' + (hideBirth ? '已隐藏生日' : '含生辰') + '</text>');
+    return '<?xml version="1.0" encoding="UTF-8"?>' +
+      '<svg xmlns="' + 'http' + '://www.w3.org/2000/svg" width="' + W + '" height="' + H +
+      '" viewBox="0 0 ' + W + ' ' + H + '">' + o.join('') + '</svg>';
+  }
+
+  function exportShareCardPNG(hideBirth) {
+    if (!state.res || !state.f) {
+      window.alert('先点「开始解读」出结果，再导出分享卡。');
+      return;
+    }
+    var svg = shareCardSVG(state.res, state.f, hideBirth !== false);
+    var img = new Image();
+    img.onload = function () {
+      var S = 2;
+      var cv = document.createElement('canvas');
+      cv.width = Math.round(img.width * S);
+      cv.height = Math.round(img.height * S);
+      var g = cv.getContext('2d');
+      g.fillStyle = '#ffffff';
+      g.fillRect(0, 0, cv.width, cv.height);
+      g.drawImage(img, 0, 0, cv.width, cv.height);
+      var nm = '慈海九宫格_分享卡_阳' + String(state.res.yang || '') +
+        '_阴' + String(state.res.yin || '');
+      if (state.f.name) nm += '_' + String(state.f.name).replace(/[\\/:*?"<>|]/g, '_');
+      if (!hideBirth) nm += '_' + String(state.f.birth).replace(/[\/\\]/g, '-');
+      var a = document.createElement('a');
+      a.download = nm + '.png';
+      a.href = cv.toDataURL('image/png');
+      a.click();
+    };
+    img.onerror = function () { window.alert('SVG 转 PNG 失败：请换 Chrome / Edge 打开本页再试。'); };
+    img.src = 'data:image/svg+xml;charset=utf-8,' + encodeURIComponent(svg);
+  }
+
   /* ══════════ 交互绑定 ══════════ */
   function fallbackCopy(text) {
     var ta = document.createElement('textarea');
@@ -8631,6 +9114,8 @@ window.__DATA__={"_meta":{"生成时间":"2026-10-27 10:57:53","来源":["查询
   function bind() {
     $('btnRun').addEventListener('click', userRun);
     $('btnExportPlate').addEventListener('click', exportPlatePNG);
+    $('btnShareCardHide').addEventListener('click', function () { exportShareCardPNG(true); });
+    $('btnShareCardShow').addEventListener('click', function () { exportShareCardPNG(false); });
     $('btnDemo').addEventListener('click', function () {
       $('fName').value = '小李';
       $('fBirth').value = '2012-12-21';
@@ -8643,13 +9128,13 @@ window.__DATA__={"_meta":{"生成时间":"2026-10-27 10:57:53","来源":["查询
     });
 
     ['fName', 'fBirth', 'fShichen', 'fGender', 'fRule'].forEach(function (id) {
-      $(id).addEventListener('change', userRun);
+      $(id).addEventListener('change', run);   /* 老师 12-07：改参数只重算，不写 11 历史档案 */
     });
-    /* 钟点 / 出生地变化：先按真太阳时自动同步时辰，再重算（只跑一次 userRun） */
+    /* 钟点 / 出生地变化：先按真太阳时自动同步时辰，再重算（只跑一次 run，不写表） */
     ['fClock', 'fCity'].forEach(function (id) {
-      $(id).addEventListener('change', function () { syncShichenFromClock(); userRun(); });
+      $(id).addEventListener('change', function () { syncShichenFromClock(); run(); });
     });
-    $('fBirth').addEventListener('keydown', function (e) { if (e.key === 'Enter') userRun(); });
+    $('fBirth').addEventListener('keydown', function (e) { if (e.key === 'Enter') run(); });
     bindHist();
 
     $('btnDay').addEventListener('click', renderEx);
@@ -8704,6 +9189,7 @@ window.__DATA__={"_meta":{"生成时间":"2026-10-27 10:57:53","来源":["查询
     renderDb('');
     renderWp('');
     renderSt();
+    bindSoulBase();
     stSearch('');
     run();
     histAutoDedup(true);      /* 开机自动清掉历史遗留的重复名单（默认按名单） */

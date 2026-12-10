@@ -270,7 +270,7 @@ table.m4km td.asm{background:#f8dcc0;color:#8a4516;font-weight:700}
       <option value="ge">至少 ≥ e</option>
     </select><span class="hint">原表用「恰好」</span></div>
   <div class="pf"><label>子幻方数量</label><input id="ps" value="12"><span class="hint">原表参数·保留</span></div>
-  <div class="pf"><label>指定阶数</label><input id="pk" value="3,4,5" style="width:110px"><span class="hint">逗号分隔</span></div>
+  <div class="pf"><label>指定阶数</label><input id="pk" value="3,4,5" style="width:110px"><span class="hint">填了必含 · 清空=不过滤</span></div>
   <div class="row" style="margin-left:auto">
     <button class="pri" id="btnCalc">重新计算</button>
     <button id="btnReset">恢复默认</button>
@@ -386,8 +386,12 @@ table.m4km td.asm{background:#f8dcc0;color:#8a4516;font-weight:700}
     <button data-sort="count">按共享个数</button>
     <button data-sort="ratio">按奇总比</button>
     <span style="width:14px"></span>
-    <span style="font-size:12.5px;color:var(--sub)">只看包含指定阶数：</span>
-    <button id="btnOnlySpec">切换</button>
+    <span style="font-size:12.5px;color:var(--sub)">指定阶数必须全含（其它阶数不管）：</span>
+    <button id="btnOnlySpec" class="on" title="默认开启：每组必须同时含全部指定阶数；清空输入框或点此可看全部">已启用 · 点此关闭</button>
+    <span style="width:10px"></span>
+    <span style="font-size:12.5px;color:var(--sub)">快速：</span>
+    <button id="btnQuick345" title="一键筛选：每组必须同时含阶数 3、4、5">seg含345</button>
+    <button id="btnQuick356" title="一键筛选：每组必须同时含阶数 3、5、6">igv含356</button>
     <button id="btnCsv">导出 CSV</button>
     <span id="ensInfo" style="font-size:12.5px;color:#4a1063;margin-left:auto"></span>
   </div>
@@ -1899,7 +1903,7 @@ function residue(n){ return (n%2===1) ? 0 : n/2; }
    二、全局状态
    ================================================================== */
 var P = {a:3,b:55,c:12,d:80000,e:8,s:12,k:[3,4,5],mode:'eq'};
-var TAB = null, ENS = [], AXIS = 'linear', SORT = 'sum', ONLY_SPEC = false;
+var TAB = null, ENS = [], AXIS = 'linear', SORT = 'sum', ONLY_SPEC = true;
 function $(id){ return document.getElementById(id); }
 function fmt(n){ return n.toLocaleString('en-US'); }
 
@@ -2284,6 +2288,14 @@ function renderEnsemble(){
   $('ensInfo').textContent='共 '+fmt(ENS.length)+' 组'+
     (ONLY_SPEC && P.k.length ? '（已限定包含 {'+P.k.join(',')+'}）' : '');
   paintRows();
+  syncQuickBtns();
+}
+function syncQuickBtns(){
+  var v=$('pk').value.split(/[,，\s]+/).map(function(x){return parseInt(x,10);})
+    .filter(function(x){return !isNaN(x)&&x>=2;}).sort(function(a,b){return a-b;}).join(',');
+  var b1=$('btnQuick345'), b2=$('btnQuick356');
+  if(b1) b1.className=(ONLY_SPEC && v==='3,4,5')?'on':'';
+  if(b2) b2.className=(ONLY_SPEC && v==='3,5,6')?'on':'';
 }
 function paintRows(){
   var sc=$('ensScroll'), host=$('ensRows'), K=ensK(), rowH=26;
@@ -3263,8 +3275,20 @@ function bindAll(){
   $('btnOnlySpec').addEventListener('click',function(){
     ONLY_SPEC=!ONLY_SPEC;
     this.className=ONLY_SPEC?'on':'';
+    this.textContent=ONLY_SPEC?'已启用 · 点此关闭':'已关闭 · 点此启用';
     buildEnsemble(); renderEnsemble();
   });
+  function applyQuick(pkstr){
+    $('pk').value=pkstr;
+    if(!ONLY_SPEC){
+      ONLY_SPEC=true;
+      $('btnOnlySpec').className='on';
+      $('btnOnlySpec').textContent='已启用 · 点此关闭';
+    }
+    recompute();
+  }
+  $('btnQuick345').addEventListener('click',function(){ applyQuick('3,4,5'); });
+  $('btnQuick356').addEventListener('click',function(){ applyQuick('3,5,6'); });
   $('btnCsv').addEventListener('click',ensCsv);
   $('btnQ').addEventListener('click',doQuery);
   $('btnSet').addEventListener('click',doSet);
@@ -3345,7 +3369,8 @@ function bindAll(){
     $('pa').value=3; $('pb').value=55; $('pc').value=12; $('pd').value=80000;
     $('pe').value=8; $('ps').value=12; $('pk').value='3,4,5';
     if($('pmode')) $('pmode').value='eq';
-    ONLY_SPEC=false; $('btnOnlySpec').className=''; SORT='sum';
+    ONLY_SPEC=true; $('btnOnlySpec').className='on';
+    $('btnOnlySpec').textContent='已启用 · 点此关闭'; SORT='sum';
     AXIS='linear';
     var b=document.querySelectorAll('[data-axis]');
     for(var k=0;k<b.length;k++) b[k].className=(b[k].getAttribute('data-axis')==='linear')?'on':'';

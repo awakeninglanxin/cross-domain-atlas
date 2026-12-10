@@ -2817,7 +2817,8 @@ function f1Sections(P){
   for(i=0;i<=N;i++){
     var t=t0+(tmax-t0)*i/N,bb,kk,amp,off;
     if(P.mode===0){bb=b;kk=k;amp=1/((1+t/TAU)*Math.log(n+1));off=tmin;}
-    else{bb=2*t/(TAU*Math.sqrt(t));kk=1/TAU;amp=1;off=tmin/2;}
+    /* 2026-12-09 师命：27 号内化式也吃 k/b —— k(t)=k/TAU、b(t)=b·2t/(TAU√t)；k=b=1 精确复现源脚本 27_双曲线比切四象限.py 的 1/T 与 2√t/T */
+    else{bb=b*2*t/(TAU*Math.sqrt(t));kk=k/TAU;amp=1;off=tmin/2;}
     var s=bb*bb-4*kk*Math.cos(t);
     if(s<=0||bb*bb-4*kk<=0){bad++;out.push({r:i/N,ok:false});continue;}
     var r1=Math.sqrt(bb*bb-4*kk),r2=Math.sqrt(bb*bb+4*kk),r3=Math.sqrt(s);
@@ -2874,7 +2875,9 @@ function f1Read(P){
     ['厚度 最大 / 最小',mx.toFixed(2)+' / '+mn.toFixed(3)],
     ['真实厚径比',(mx/S.tmax).toFixed(3)+' : 1（画面已夸大 ×'+P.amp.toFixed(1)+'）'],
     ['内→外 振幅比',P.mode===0?dec.toFixed(1)+' : 1':'1 : 1（无外乘）'],
-    ['定义域 b²−4k',(P.b*P.b-4*P.k).toFixed(3)+(P.b*P.b-4*P.k>0?' > 0 ✓（需 b>2√k='+(2*Math.sqrt(P.k)).toFixed(3)+'）':' ≤ 0 ✗ 无定义')],
+    (P.mode===0
+      ?['定义域 b²−4k',(P.b*P.b-4*P.k).toFixed(3)+(P.b*P.b-4*P.k>0?' > 0 ✓（需 b>2√k='+(2*Math.sqrt(P.k)).toFixed(3)+'）':' ≤ 0 ✗ 无定义')]
+      :['内化起点判据 b²−k',(P.b*P.b-P.k).toFixed(3)+(P.b*P.b>P.k?' > 0 ✓（起点 t=2π 判别式 ∝4(b²−k)/2π）':' ≤ 0 ✗ 起点无定义，见无效点')]),
     ['无效采样点',bad+' / '+S.pts.length]
   ];
 }
@@ -14910,23 +14913,26 @@ var FAMS=[
  params:[
   {k:'n',label:'用户数 n（ln(n+1) 的 n）',min:1,max:12,step:1,int:true,dp:0},
   {k:'mode',label:'衰减方式',type:'choice',opts:[{v:0,t:'22 号：外乘 amp'},{v:1,t:'27 号：内化 k(t),b(t)'}]},
-  {k:'k',label:'k（蛋参数）',min:0.30,max:0.95,step:0.005,dp:3},
-  {k:'b',label:'b（蛋参数）',min:1.20,max:2.50,step:0.005,dp:3},
+  /* 2026-12-09：k/b 同时喂 22 号常数式与 27 号内化式。调参浮窗把滑条 DOM 搬走，切 mode 不重建面板，故 label 写成双档语义固定文字、范围一次放宽（容 k=b=1）。 */
+  {k:'k',label:'k（22号蛋参数 / 27号基准 k(t)=k/2π）',min:0.30,max:1.50,step:0.005,dp:3},
+  {k:'b',label:'b（22号蛋参数 / 27号基准 b(t)=2b√t/2π）',min:0.40,max:2.50,step:0.005,dp:3},
   {k:'amp',label:'z 向夸大（1 = 原比例 1:23）',min:1,max:20,step:0.5,dp:1},
   {k:'rim',label:'盘心孔径',min:0,max:0.24,step:0.01,dp:2},
   {k:'reps',label:'圆周阵列数 n（绕 z 轴）',min:1,max:12,step:1,int:true,dp:0}
  ],
- def:{n:5,mode:0,k:2/3,b:5/3,amp:8,rim:0.05,reps:1},
+ def:{n:5,mode:0,k:2/3,b:5/3,amp:1,rim:0.05,reps:1},
  build:f1Build,read:f1Read,prof:f1Prof,zAxis:'y',
  empty:'无定义：b²−4k ≤ 0（双波纹盘要求 b > 2√k ≈ 1.633，请把 b 调大或 k 调小）',
  note:'<b>这一族是本轮纠正的重点。</b>旧版画的是 <code>z=A·sin(nθ)</code>（沿圆周起皱），错在把"波纹盘"当成了"边缘波浪"；'+
       '真正的做法是把蛋的 <b>x、y 两个分量拆成两条截面曲线</b>（蓝 A、绿 B），绕轴旋成一张<b>双面</b>盘 —— 波纹沿<b>半径</b>方向，'+
       '振幅按 <code>1/[(1+t/2π)ln(n+1)]</code> 往外衰减。<b>n 越大纹越密、盘越薄</b>——厚径比实测 n=1 是 <b>2.21:1</b>（比半径还厚，已经不像盘）、n=5 是 0.093:1、n=12 是 0.017:1。'+
-      '27 号把衰减"内化"成 <code>k(t)=1/2π, b(t)=2√t/T</code>，但 <code>t&lt;2π</code> 时 <code>b²−4k&lt;0</code> 会出 NaN，本页从 2π 起画并报出无效点。<b>内化的代价（本轮实测）：</b>厚度不再随半径衰减，n=5 时厚径比从 22 号的 0.093 变成 <b>0.195</b>，旋出来是个"鼓"而不是薄盘——它换来的是"蛋自己变圆"，丢掉的是"往外变薄"。两种都摆在同一格里，好对着看。',
+      '27 号把衰减"内化"成 <code>k(t)=1/2π, b(t)=2√t/T</code>，但 <code>t&lt;2π</code> 时 <code>b²−4k&lt;0</code> 会出 NaN，本页从 2π 起画并报出无效点。<b>内化的代价（本轮实测）：</b>厚度不再随半径衰减，n=5 时厚径比从 22 号的 0.093 变成 <b>0.195</b>，旋出来是个"鼓"而不是薄盘——它换来的是"蛋自己变圆"，丢掉的是"往外变薄"。两种都摆在同一格里，好对着看。'+
+     '<br><b>2026-12-09 修订：</b>27 号的 k/b 不再是写死常数 —— 现为 <code>k(t)=k/2π</code>、<code>b(t)=2b√t/2π</code>，滑块直接驱动 3D 与两条截面曲线；<b>k=b=1</b> 精确复现源脚本原式（预设按钮）。起点判据变成 <code>b²&gt;k</code>，拖到 b²≤k 会在起点出无效点（读数照报）。',
  presets:[{t:'标准 n=5（22 号）',v:{n:5,mode:0,k:2/3,b:5/3}},
           {t:'八度 n=1（很肥）',v:{n:1,mode:0,k:2/3,b:5/3}},
           {t:'密纹 n=12',v:{n:12,mode:0,k:2/3,b:5/3}},
           {t:'27 号 内化',v:{n:5,mode:1}},
+          {t:'27 号原式复现（k=1,b=1）',v:{n:5,mode:1,k:1,b:1}},
           {t:'k=0.78 尖钝差拉大',v:{n:5,mode:0,k:0.78,b:1.95}}]},
 
 {id:'eggspiral',label:'② 蛋螺旋',title:'蛋螺旋 · 斐波那契蛋叠层',noSpin:true,
