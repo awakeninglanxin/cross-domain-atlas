@@ -3438,6 +3438,30 @@ window.addEventListener('DOMContentLoaded', () => {
   bindAll(); initPanel();
   foldLongNotes();
   draw();
+  /* 【2026-12-19 老师要求】默认打开即见「复杂且会变化」的图形。
+     根因做法：完全走页面自己的 applyPreset（等价点击预设按钮），绝不自己拼 f/T/shift
+     —— 手工拼参数会和 MQ 模块 / 包围盒归一化打架，塌成小靶心。
+     加载约 1.5s（等 MQ 模块初始化完）后套用 fine099 宽环带放射纹起步，
+     此后在几组实测「大图」预设间轮播，层数/结构明显变化；用户一动控件即停、交还控制权。 */
+  (function autoShow(){
+    window.__hxAutoShowOn = true;
+    function stop(){ window.__hxAutoShowOn = false; }
+    ['pointerdown','wheel','keydown','input','change'].forEach(function(ev){
+      document.addEventListener(ev, function(e){ if (e.isTrusted) stop(); }, true);
+    });
+    // 实测都能画出饱满大环带的预设：fine099（宽环带）/ fine008（密环带+彩心）。
+    // 避开 mq325（四相数 f=(1,324,307,18) → 小靶心）、teacher（相消白屏）、lissa/damp/half（细线）。
+    var seq = ['fine099','fine008','fine099','fine008','fine099'];
+    var i = -1;
+    function step(){
+      if (!window.__hxAutoShowOn) return;
+      i++;
+      var key = seq[i % seq.length];
+      try { if (typeof applyPreset === 'function') applyPreset(key); } catch(e){}
+      setTimeout(step, 3000);           // 每 3 秒换一个图案，持续变化
+    }
+    setTimeout(step, 1500);             // 等 MQ 模块初始化完成后再接管
+  })();
 });
 
 </script>
