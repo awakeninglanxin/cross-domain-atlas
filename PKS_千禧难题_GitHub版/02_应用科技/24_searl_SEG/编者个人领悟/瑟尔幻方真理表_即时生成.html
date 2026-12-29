@@ -271,6 +271,24 @@ table.m4km td.asm{background:#f8dcc0;color:#8a4516;font-weight:700}
 #tab-fac .facbar button:disabled{opacity:.4;cursor:default}
 #tab-fac .facnote{background:#fbf8fe;border:1px solid #e9dcf3;border-radius:7px;padding:8px 12px;font-size:12.8px;line-height:1.65}
 #tab-fac .facbig{font:700 13px Consolas,monospace;color:#63178a;word-break:break-word}
+/* ===== ⑬ 图表（线和特殊性可视化，纯 SVG 现算） ===== */
+#tab-fac .facchartbar{display:flex;flex-wrap:wrap;gap:12px;align-items:center;justify-content:space-between;
+  background:#fbf8fe;border:1px solid #e9dcf3;border-radius:7px;padding:7px 12px;margin:8px 0;font-size:12.6px;color:var(--sub)}
+#tab-fac .facchartbar label{cursor:pointer;user-select:none}
+#tab-fac .faccharts{display:flex;flex-wrap:wrap;gap:12px}
+#tab-fac .facchart{flex:1 1 440px;min-width:320px;max-width:660px;background:#fff;border:1px solid var(--line);
+  border-radius:9px;padding:9px 11px 4px}
+#tab-fac .facchart .fct{display:flex;flex-wrap:wrap;gap:4px 10px;align-items:baseline;margin-bottom:2px}
+#tab-fac .facchart .fct b{font-size:13px;color:#63178a}
+#tab-fac .facchart .fct span{font-size:11.6px;color:var(--sub)}
+#tab-fac .facchart svg{display:block;overflow:visible}
+#tab-fac .facchart svg text{font:10.5px Consolas,"Microsoft YaHei",sans-serif;fill:#5b6470}
+#tab-fac .facchart svg .ax{stroke:#cfd5dc;stroke-width:1}
+#tab-fac .facchart svg .lb{font-size:10px}
+#tab-fac .facchart svg .vall{font:9.5px Consolas,monospace;fill:#7a1fa2}
+#tab-fac .facchart svg .fit{stroke:#c0392b;stroke-width:1.4;stroke-dasharray:5,3;fill:none}
+#tab-fac .facchart svg .curve{fill:none;stroke:#7a1fa2;stroke-width:1.5}
+#tab-fac .facchart svg rect:hover{opacity:.75}
 </style></head><body><div class="wrap">
 
 <h1>瑟尔幻方真理表 · 即时生成版</h1>
@@ -1837,6 +1855,15 @@ n 为偶数 :  S ≡ n/2  (mod n)</pre>
     <div class="facstats" id="facStats"></div>
     <div id="facKmax" style="margin:6px 0"></div>
   </div>
+
+  <h2>⑬-⚡ 图表：这些线和的特殊性（全部由现算数据绘制）</h2>
+  <div class="facchartbar">
+    <label><input type="checkbox" id="facChartLive"> 图表随下方筛选联动（不勾选＝全量 119,226 条）</label>
+    <span id="facChartInfo"></span>
+  </div>
+  <div class="faccharts" id="facCharts"></div>
+
+  <h2>⑬-A 质因数结构普查（全量现算）</h2>
 
   <h2>⑬-A 质因数结构普查（全量现算）</h2>
   <div class="facgrid" id="facDist"></div>
@@ -10321,7 +10348,7 @@ function facEnsure(){
       }
       if(rem !== FAC_ONE) nonSmooth++;
       var v2=0, v3=0, om=fs.length, Om=0, mx=fs.length?fs[fs.length-1][0]:0;
-      var core=FAC_ZERO, nbig=0;
+      var core=FAC_ONE, nbig=0;
       for(var q=0;q<fs.length;q++){
         var p=fs[q][0], e2=fs[q][1];
         Om += e2;
@@ -10369,6 +10396,7 @@ function facEnsure(){
   Object.keys(cOm).map(Number).sort(function(a,b){return a-b;}).forEach(function(v){
     var o=document.createElement('option'); o.value=String(v); o.textContent=String(v); omSel.appendChild(o);
   });
+  facCharts(FAC.rows);
   facApply();
 }
 function facApply(){
@@ -10400,6 +10428,8 @@ function facApply(){
   out.sort(function(a,b){ return facCmp(a,b,key)*dir; });
   FAC.filtered=out; FAC.page=0;
   facPaint();
+  var cl=document.getElementById('facChartLive');
+  if(cl && cl.checked) facCharts(out);
 }
 function facPaint(){
   var out=FAC.filtered, size=FAC.size||50;
@@ -10437,6 +10467,176 @@ function facPaint(){
   bind('facNext',function(){if(FAC.page+1<pages){FAC.page++;facPaint();}});
   bind('facLast',function(){FAC.page=pages-1;facPaint();});
 }
+/* ---------- ⑬ 图表：纯 SVG 现算，零外链 ---------- */
+function facSvg(title, sub, body, h){
+  return '<div class="facchart"><div class="fct"><b>'+title+'</b><span>'+sub+'</span></div>'+
+    '<svg viewBox="0 0 600 '+h+'" height="'+h+'" xmlns="http://www.w3.org/2000/svg">'+body+'</svg></div>';
+}
+function facVBars(title, sub, labels, vals, pcts, color, h){
+  h = h || 230;
+  var w=600, L=42, R=10, T=16, B=44, PH=h-T-B, PW=w-L-R;
+  var mx=0; for(var i=0;i<vals.length;i++) if(vals[i]>mx) mx=vals[i];
+  if(mx<=0) mx=1;
+  var s='';
+  for(var g=0;g<=4;g++){
+    var y=T+PH*(1-g/4);
+    s+='<line class="ax" x1="'+L+'" y1="'+y.toFixed(1)+'" x2="'+(w-R)+'" y2="'+y.toFixed(1)+'"/>'+
+       '<text x="'+(L-4)+'" y="'+(y+3).toFixed(1)+'" text-anchor="end">'+Math.round(mx*g/4).toLocaleString()+'</text>';
+  }
+  var step=PW/labels.length, bw=Math.max(4,step*0.68);
+  for(i=0;i<vals.length;i++){
+    var bh=vals[i]/mx*PH, x=L+i*step+(step-bw)/2, y2=T+PH-bh;
+    s+='<rect x="'+x.toFixed(1)+'" y="'+y2.toFixed(1)+'" width="'+bw.toFixed(1)+'" height="'+Math.max(0.5,bh).toFixed(1)+
+       '" fill="'+color+'" rx="2"><title>'+labels[i]+'：'+vals[i].toLocaleString()+
+       (pcts&&pcts[i]!=null?'（'+pcts[i].toFixed(2)+'%）':'')+'</title></rect>'+
+       '<text class="lb" x="'+(x+bw/2).toFixed(1)+'" y="'+(T+PH+14)+'" text-anchor="middle">'+labels[i]+'</text>';
+    if(vals[i]>0 && labels.length<=16)
+      s+='<text class="vall" x="'+(x+bw/2).toFixed(1)+'" y="'+(y2-3).toFixed(1)+'" text-anchor="middle">'+(pcts?pcts[i].toFixed(1)+'%':vals[i].toLocaleString())+'</text>';
+  }
+  return facSvg(title,sub,s,h);
+}
+function facHBars(title, sub, labels, vals, color, h){
+  h=h||250;
+  var w=600, L=190, R=62, T=10, PH=h-T-10, PW=w-L-R;
+  var mx=0; for(var i=0;i<vals.length;i++) if(vals[i]>mx) mx=vals[i];
+  if(mx<=0) mx=1;
+  var step=PH/labels.length, bh=Math.max(8,step*0.66), s='';
+  for(i=0;i<vals.length;i++){
+    var bw=vals[i]/mx*PW, y=T+i*step+(step-bh)/2;
+    s+='<text class="lb" x="'+(L-6)+'" y="'+(y+bh/2+3).toFixed(1)+'" text-anchor="end">'+labels[i]+'</text>'+
+       '<rect x="'+L+'" y="'+y.toFixed(1)+'" width="'+Math.max(0.5,bw).toFixed(1)+'" height="'+bh.toFixed(1)+
+       '" fill="'+color+'" rx="2"><title>'+labels[i]+'：'+vals[i].toLocaleString()+'</title></rect>'+
+       '<text class="vall" x="'+(L+bw+5).toFixed(1)+'" y="'+(y+bh/2+3).toFixed(1)+'">'+vals[i].toLocaleString()+'</text>';
+  }
+  return facSvg(title,sub,s,h);
+}
+function facCharts(rows){
+  var n=rows.length;
+  if(!n){ document.getElementById('facCharts').innerHTML='<div class="facchart">当前筛选无数据</div>'; return; }
+  var t0=Date.now();
+  // 1) 素因子频率
+  var pc={}, i, j, r;
+  for(i=0;i<FAC_PRIMES.length;i++) pc[FAC_PRIMES[i]]=0;
+  var cv2={},cv3={},com={},cOm={},coreC={},minS={},kByOm={};
+  for(i=0;i<n;i++){
+    r=rows[i];
+    for(j=0;j<r.fs.length;j++) pc[r.fs[j][0]]++;
+    cv2[r.v2]=(cv2[r.v2]||0)+1; cv3[r.v3]=(cv3[r.v3]||0)+1;
+    com[r.om]=(com[r.om]||0)+1; cOm[r.Om]=(cOm[r.Om]||0)+1;
+    var cs=r.core.toString(); coreC[cs]=(coreC[cs]||0)+1;
+    if(!minS[r.k] || r.bS<minS[r.k]) minS[r.k]=r.bS;
+    if(!kByOm[r.om]) kByOm[r.om]=[];
+    kByOm[r.om].push(r.k);
+  }
+  var pPct=FAC_PRIMES.map(function(p){return 100*pc[p]/n;});
+  var c1=facVBars('图1｜16 个素数的出现频率','3 几乎全覆盖、5/7 次之，尾部 53 仍占 20%——高度光滑数',
+    FAC_PRIMES.map(String), FAC_PRIMES.map(function(p){return pc[p];}), pPct, '#7a1fa2', 232);
+
+  // 2) v2 / v3 并列双柱（归一化成百分比，共用 0..10 横轴）
+  var e2=[],e3=[],p2=[],p3=[];
+  for(j=0;j<=10;j++){ e2.push(cv2[j]||0); e3.push(cv3[j]||0); p2.push(100*(cv2[j]||0)/n); p3.push(100*(cv3[j]||0)/n); }
+  var w=600,h=232,L=42,T=16,B=42,PH=h-T-B,PW=w-L-10;
+  var mxp=Math.max.apply(null,p2.concat(p3)); if(mxp<=0) mxp=1;
+  var s2='';
+  for(var g=0;g<=4;g++){
+    var gy=T+PH*(1-g/4);
+    s2+='<line class="ax" x1="'+L+'" y1="'+gy.toFixed(1)+'" x2="'+(w-10)+'" y2="'+gy.toFixed(1)+'"/>'+
+        '<text x="'+(L-4)+'" y="'+(gy+3).toFixed(1)+'" text-anchor="end">'+(mxp*g/4).toFixed(0)+'%</text>';
+  }
+  var step=PW/11, bw=step*0.36;
+  for(j=0;j<=10;j++){
+    var x=L+j*step;
+    var b2=p2[j]/mxp*PH, b3=p3[j]/mxp*PH;
+    s2+='<rect x="'+(x+2).toFixed(1)+'" y="'+(T+PH-b2).toFixed(1)+'" width="'+bw.toFixed(1)+'" height="'+b2.toFixed(1)+
+        '" fill="#9b6bb8" rx="1"><title>v₂='+j+'：'+e2[j].toLocaleString()+'（'+p2[j].toFixed(2)+'%）</title></rect>'+
+        '<rect x="'+(x+2+bw+2).toFixed(1)+'" y="'+(T+PH-b3).toFixed(1)+'" width="'+bw.toFixed(1)+'" height="'+b3.toFixed(1)+
+        '" fill="#7a1fa2" rx="1"><title>v₃='+j+'：'+e3[j].toLocaleString()+'（'+p3[j].toFixed(2)+'%）</title></rect>'+
+        '<text class="lb" x="'+(x+step/2).toFixed(1)+'" y="'+(T+PH+14)+'" text-anchor="middle">'+j+'</text>';
+  }
+  s2+='<text x="'+(L+2)+'" y="'+(T+PH+32)+'" fill="#9b6bb8">■ v₂（2-adic，≤3）</text>'+
+      '<text x="'+(L+170)+'" y="'+(T+PH+32)+'" fill="#7a1fa2">■ v₃（3-adic，主峰 4）</text>';
+  var c2=facSvg('图2｜2-adic 与 3-adic 指数分布','v₂ 几乎只取 0/1；v₃ ≥ 2 是常态，主峰 4',s2,h);
+
+  // 3) ω(S) 分布
+  var ok=Object.keys(com).map(Number).sort(function(a,b){return a-b;});
+  var c3=facVBars('图3｜ω(S) 不同素因子个数','峰值 10–11 个不同素因子，远高于一般整数',
+    ok.map(String), ok.map(function(x){return com[x];}), ok.map(function(x){return 100*com[x]/n;}), '#5b8ec9', 218);
+  // 4) Ω(S) 分布
+  var og=Object.keys(cOm).map(Number).sort(function(a,b){return a-b;});
+  var c4=facVBars('图4｜Ω(S) 含重数素因子总数','峰值 16–17 个素因子（含重数），高合成数',
+    og.map(String), og.map(function(x){return cOm[x];}), og.map(function(x){return 100*cOm[x]/n;}), '#3aa17e', 218);
+
+  // 5) min S 随 k 的对数增长 + 最小二乘拟合（log10 Smin ~ a + b ln k）
+  var ks=Object.keys(minS).map(Number).sort(function(a,b){return a-b;});
+  var X=[],Y=[],sx=0,sy=0,sxx=0,sxy=0,pts=[];
+  for(i=0;i<ks.length;i++){
+    var xv=Math.log(ks[i]);
+    // >2^53 时不能用 Number 承载，改用字符串长度+前15位求 log10（仅绘图，误差 <1e-14）
+    var st=minS[ks[i]].toString();
+    var yv=st.length-1+Math.log(Number(st.slice(0,15)))/Math.LN10;
+    X.push(xv); Y.push(yv); sx+=xv; sy+=yv; sxx+=xv*xv; sxy+=xv*yv;
+    pts.push(xv.toFixed(2)+','+yv.toFixed(2));
+  }
+  var m=ks.length, den=m*sxx-sx*sx, b=den>0?(m*sxy-sx*sy)/den:0, a=(sy-b*sx)/m;
+  var sst=0, ssr=0;
+  for(i=0;i<m;i++){ sst+=(Y[i]-sy/m)*(Y[i]-sy/m); var d=Y[i]-(a+b*X[i]); ssr+=d*d; }
+  var r2=(den>0&&sst>0)?(1-ssr/sst):0;
+  var x0=Math.log(ks[0]), x1=Math.log(ks[m-1]); if(x1<=x0) x1=x0+1;
+  var y0=3, y1=18.4;
+  var W=600,H=250,L2=44,T2=14,B2=38,PH2=H-T2-B2,PW2=W-L2-14;
+  function px(xv){ return L2+(xv-x0)/(x1-x0)*PW2; }
+  function py(yv){ return T2+PH2-(yv-y0)/(y1-y0)*PH2; }
+  var s5='';
+  for(g=3;g<=18;g+=3){
+    var gy5=py(g);
+    s5+='<line class="ax" x1="'+L2+'" y1="'+gy5.toFixed(1)+'" x2="'+(W-14)+'" y2="'+gy5.toFixed(1)+'"/>'+
+        '<text x="'+(L2-4)+'" y="'+(gy5+3).toFixed(1)+'" text-anchor="end">10^'+g+'</text>';
+  }
+  s5+='<polyline class="curve" points="'+pts.join(' ')+'"/>'+
+      '<line class="fit" x1="'+px(x0).toFixed(1)+'" y1="'+py(a+b*x0).toFixed(1)+'" x2="'+px(x1).toFixed(1)+'" y2="'+py(a+b*x1).toFixed(1)+'"/>';
+  [587,6556].forEach(function(kk){
+    if(!minS[kk]) return;
+    var st=minS[kk].toString(), yy=st.length-1+Math.log(Number(st.slice(0,15)))/Math.LN10;
+    s5+='<circle cx="'+px(Math.log(kk)).toFixed(1)+'" cy="'+py(yy).toFixed(1)+'" r="3.5" fill="#c0392b"><title>k='+kk+'：'+st+'</title></circle>'+
+        '<text class="vall" x="'+(px(Math.log(kk))-4).toFixed(1)+'" y="'+(py(yy)-7).toFixed(1)+'" text-anchor="end">k='+kk+'</text>';
+  });
+  for(g=0;g<=4;g++){
+    var kxv=Math.exp(x0+(x1-x0)*g/4);
+    s5+='<text class="lb" x="'+px(Math.log(kxv)).toFixed(1)+'" y="'+(T2+PH2+15)+'" text-anchor="middle">'+Math.round(kxv).toLocaleString()+'</text>';
+  }
+  s5+='<text x="'+L2+'" y="'+(H-4)+'" fill="#c0392b">虚线拟合：log10 Smin ≈ '+a.toFixed(2)+' + '+b.toFixed(3)+'·ln k，R² = '+r2.toFixed(4)+'</text>'+
+      '<text x="'+(W-120)+'" y="'+(H-4)+'">横轴 k（对数）</text>';
+  var c5=facSvg('图5｜N(s) 增大 → 最小线和 S 暴涨','reachable k '+ks[0]+'…'+ks[m-1]+'；S 从 '+minS[ks[0]]+' 到 '+minS[ks[m-1]].toString().slice(0,10)+'…',s5,H);
+
+  // 6) 各 ω 档的 k 上界与中位数
+  var wks=Object.keys(kByOm).map(Number).sort(function(a,b){return a-b;});
+  var maxK=[], medK=[];
+  for(i=0;i<wks.length;i++){
+    var arr=kByOm[wks[i]].slice().sort(function(a,b){return a-b;});
+    maxK.push(arr[arr.length-1]); medK.push(arr[Math.floor(arr.length/2)]);
+  }
+  var c6=facVBars('图6｜不同素因子数 ω 对应的 k 上界','ω=10/11 时才出现最高 N(s)，说明「多小素数」是必要条件',
+    wks.map(String), maxK, null, '#b7548e', 218);
+
+  // 7) 高频 19-smooth 核 Top 12
+  var ck=Object.keys(coreC).sort(function(a,b){return coreC[b]-coreC[a];}).slice(0,12);
+  var clab=ck.map(function(cs){
+    var x=BigInt(cs), fs=[];
+    for(var q=0;q<FAC_PRIMES.length;q++){
+      var p=FAC_PRIMES[q]; if(p>19) break;
+      var bp=FAC_BP[q], e=0;
+      while(x>FAC_ONE && x%bp===FAC_ZERO){ x/=bp; e++; }
+      if(e) fs.push([p,e]);
+    }
+    return facFmt(fs,false);
+  });
+  var c7=facHBars('图7｜最常复用的 19-smooth 核（Top 12）','少量小素数幂组合为大量 S 提供约数骨架',
+    clab, ck.map(function(cs){return coreC[cs];}), '#7a1fa2', 268);
+
+  document.getElementById('facCharts').innerHTML=c1+c2+c3+c4+c5+c6+c7;
+  document.getElementById('facChartInfo').textContent='图表样本 '+n.toLocaleString()+' 条 · 现算耗时 '+(Date.now()-t0)+' ms';
+}
+
 function facBind(){
   var ths=document.querySelectorAll('#facT th[data-fk]');
   for(var i=0;i<ths.length;i++){
@@ -10467,6 +10667,7 @@ function facBind(){
   var sz=document.getElementById('facSize'); if(sz) sz.addEventListener('change',function(){
     FAC.size=parseInt(this.value,10)||50; FAC.page=0; facPaint();
   });
+  var clb=document.getElementById('facChartLive'); if(clb) clb.addEventListener('change',facApply);
   var csv=document.getElementById('facCSV'); if(csv) csv.addEventListener('click',function(){
     if(!FAC.built) return;
     var lines=['N(s),S,质因数分解,v2,v3,omega,Omega,最大素因子,19-smooth核,>19素数个数'];
