@@ -289,6 +289,8 @@ table.m4km td.asm{background:#f8dcc0;color:#8a4516;font-weight:700}
 #tab-fac .facchart svg .fit{stroke:#c0392b;stroke-width:1.4;stroke-dasharray:5,3;fill:none}
 #tab-fac .facchart svg .curve{fill:none;stroke:#7a1fa2;stroke-width:1.5}
 #tab-fac .facchart svg rect:hover{opacity:.75}
+#tab-fac #facInterT thead th{cursor:pointer;user-select:none}
+#tab-fac #facInterT thead th:hover{color:#63178a}
 </style></head><body><div class="wrap">
 
 <h1>瑟尔幻方真理表 · 即时生成版</h1>
@@ -1876,7 +1878,7 @@ n 为偶数 :  S ≡ n/2  (mod n)</pre>
   <b>交集判据</b>：西方灵数 <span class="mono">dr(S)=9</span>（即 <span class="mono">S mod 9 = 0</span>，余 0 记 9）
   <b>且</b> 东方 81 数理判「吉」——在本数据集内等价于 <span class="mono">81 数理值 ∈ {18, 45, 63, 81}</span>
   （「铁镜重磨 / 顺风扬帆 / 舟归平浦 / 万物回春」）。全量命中 <b id="facInterCnt">—</b> 条（<span id="facInterPct">—</span>）。
-  下表按 N(s) 升序列出前 24 条；两个按钮分别导出当前全量交集的「明细 CSV」与「S 降序 CSV（含 # 说明表头）」。
+  下表按 N(s) 升序列出前 24 条，<b>双击列头可切换升 / 降序</b>（对全部 57,378 条交集排序并更新预览，CSV 导出按各自口径）；两个按钮分别导出「明细 CSV」与「S 降序 CSV（含 # 说明表头）」。
   </div>
   <div class="faccharts" id="facInterCharts"></div>
   <div style="margin:8px 0">
@@ -1886,7 +1888,7 @@ n 为偶数 :  S ≡ n/2  (mod n)</pre>
   </div>
   <div class="vscroll" style="max-height:360px;overflow:auto;border:1px solid var(--line);border-radius:8px">
     <table class="lvl" id="facInterT">
-      <thead><tr><th class="xs">N(s)</th><th class="xs">线和 S</th><th class="xs">81 数理</th><th>数理名称（吉）</th><th class="xs">西方灵数</th></tr></thead>
+      <thead><tr><th class="xs" data-ik="k" title="双击切换升序 / 降序">N(s)</th><th class="xs" data-ik="s" title="双击切换升序 / 降序">线和 S</th><th class="xs" data-ik="v" title="双击切换升序 / 降序">81 数理</th><th data-ik="nm" title="双击切换升序 / 降序">数理名称（吉）</th><th class="xs" data-ik="dr" title="双击切换升序 / 降序">西方灵数</th></tr></thead>
       <tbody id="facInterTB"></tbody>
     </table>
   </div>
@@ -10990,7 +10992,37 @@ function fac81Charts(rows){
   host.innerHTML=j13+j14+j15+j16;
 }
 /* ---------- ⑬-E 交集数集：东方 81 数理「吉」 ∩ 西方灵数 9 ---------- */
-var FAC_INTER=[];
+var FAC_INTER=[], FAC_INTER_SORT={key:'k',dir:1};
+function facInterSortApply(){
+  var st=FAC_INTER_SORT, k=st.key, d=st.dir;
+  function val(r){
+    if(k==='s') return r.bS;
+    if(k==='v') return fac81Val(r.bS);
+    if(k==='nm') return FAC81_NAME[fac81Val(r.bS)];
+    if(k==='dr') return r.r9===0?9:r.r9;
+    return r.k;
+  }
+  FAC_INTER.sort(function(a,b){
+    var x=val(a), y=val(b);
+    return (x<y?-1:(x>y?1:0))*d;
+  });
+  var ths=document.querySelectorAll('#facInterT th[data-ik]');
+  for(var i=0;i<ths.length;i++){
+    var base=ths[i].getAttribute('data-label')||ths[i].textContent.replace(/[▲▼\s]+$/,'');
+    ths[i].setAttribute('data-label',base);
+    ths[i].innerHTML=base+(ths[i].getAttribute('data-ik')===k?' <span class="xar">'+(d>0?'▲':'▼')+'</span>':'');
+  }
+  var tb=document.getElementById('facInterTB');
+  if(tb){
+    var top=FAC_INTER.slice(0,24), h='';
+    for(i=0;i<top.length;i++){
+      var r=top[i], v=fac81Val(r.bS);
+      h+='<tr><td class="rl">'+r.k+'</td><td class="rl mono">'+r.s+'</td><td class="rl">'+v+'</td>'+
+         '<td>'+FAC81_NAME[v]+'（吉）</td><td class="rl">9</td></tr>';
+    }
+    tb.innerHTML=h || '<tr><td colspan="5">无命中</td></tr>';
+  }
+}
 function facInterCharts(rows){
   var host=document.getElementById('facInterCharts'); if(!host) return;
   var n=rows.length, i, r, v, dr, lv, inter=[], by81={}, quad={ '9&吉':0,'9&非吉':0,'非9&吉':0,'非9&非吉':0 };
@@ -11007,24 +11039,14 @@ function facInterCharts(rows){
     quad[(is9?'9':'非9')+'&'+(isJ?'吉':'非吉')]++;
     if(is9 && isJ){ inter.push(r); by81[v]=(by81[v]||0)+1; }
   }
-  FAC_INTER=inter.slice().sort(function(a,b){ return a.k-b.k || (a.bS<b.bS?-1:(a.bS>b.bS?1:0)); });
+  FAC_INTER=inter;
+  facInterSortApply();
   var m=inter.length;
   var ce=document.getElementById('facInterCnt'), pe=document.getElementById('facInterPct');
   if(ce) ce.textContent=m.toLocaleString();
   if(pe) pe.textContent=(100*m/n).toFixed(2)+'%';
   var info=document.getElementById('facInterInfo');
   if(info) info.textContent='交集 '+m.toLocaleString()+' 条 / 样本 '+n.toLocaleString()+' 条';
-  // 前 24 条明细
-  var tb=document.getElementById('facInterTB');
-  if(tb){
-    var top=FAC_INTER.slice(0,24), h='';
-    for(i=0;i<top.length;i++){
-      r=top[i]; v=fac81Val(r.bS);
-      h+='<tr><td class="rl">'+r.k+'</td><td class="rl mono">'+r.s+'</td><td class="rl">'+v+'</td>'+
-         '<td>'+FAC81_NAME[v]+'（吉）</td><td class="rl">9</td></tr>';
-    }
-    tb.innerHTML=h || '<tr><td colspan="5">无命中</td></tr>';
-  }
   // 图17：交集按 81 数理四档分解
   var ks=Object.keys(by81).map(Number).sort(function(a,b){return a-b;});
   var c17=[],p17=[];
@@ -11052,6 +11074,15 @@ function facInterCharts(rows){
   host.innerHTML=j17+j18;
 }
 (function(){
+  var thead=document.querySelector('#facInterT thead');
+  if(thead) thead.addEventListener('dblclick',function(e){
+    var th=e.target.closest('th[data-ik]'); if(!th) return;
+    var key=th.getAttribute('data-ik');
+    if(FAC_INTER_SORT.key===key) FAC_INTER_SORT.dir=-FAC_INTER_SORT.dir;
+    else FAC_INTER_SORT.dir=(key==='nm'?1:-1);
+    FAC_INTER_SORT.key=key;
+    facInterSortApply();
+  });
   var btn=document.getElementById('facInterCSV');
   if(!btn) return;
   btn.addEventListener('click',function(){
