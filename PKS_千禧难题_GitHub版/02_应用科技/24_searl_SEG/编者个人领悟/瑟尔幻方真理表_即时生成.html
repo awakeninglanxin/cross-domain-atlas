@@ -1898,12 +1898,13 @@ n 为偶数 :  S ≡ n/2  (mod n)</pre>
         <th class="xs" data-fk="mx">最大素因子 <span class="xar"></span></th>
         <th class="xs" data-fk="core">19-smooth 核 <span class="xar"></span></th>
         <th class="xs" data-fk="nbig">&gt;19 素数个数 <span class="xar"></span></th>
+        <th class="xs" data-fk="r9" title="线和 S 对 9 取模的余数（0–8）">S mod 9 <span class="xar"></span></th>
       </tr></thead>
       <tbody id="facTB"></tbody>
     </table>
   </div>
   <div style="font-size:12px;color:var(--sub);margin-top:6px">
-    ω = 不同素因子个数；Ω = 含重数的素因子总个数；19-smooth 核 = S 中所有 ≤19 的素因子之积。
+    ω = 不同素因子个数；Ω = 含重数的素因子总个数；19-smooth 核 = S 中所有 ≤19 的素因子之积；S mod 9 = 线和值对 9 取模的余数（0–8；对应原表 ValueMod9 的「余 0 记作 9」口径，见 ⑤）。
     点列头切换升/降序；CSV 导出的是当前筛选与排序的<b>全部</b>命中行（非仅当前页）。
   </div>
 </section>
@@ -10317,7 +10318,7 @@ function facDistBox(title, pairs, total){
 }
 function facCmp(a,b,key){
   var x,y;
-  if(key==='k'||key==='v2'||key==='v3'||key==='om'||key==='Om'||key==='mx'||key==='nbig'){ x=a[key]; y=b[key]; }
+  if(key==='k'||key==='v2'||key==='v3'||key==='om'||key==='Om'||key==='mx'||key==='nbig'||key==='r9'){ x=a[key]; y=b[key]; }
   else if(key==='bS'){ x=a.bS; y=b.bS; }
   else { x=a[key]; y=b[key]; }   // core: BigInt
   if(x<y) return -1; if(x>y) return 1; return 0;
@@ -10354,7 +10355,7 @@ function facEnsure(){
         if(p>19) nbig++;
         else core *= BigInt(p) ** BigInt(e2);
       }
-      var r = {k:k, s:str, bS:x, fs:fs, v2:v2, v3:v3, om:om, Om:Om, mx:mx, core:core, nbig:nbig};
+      var r = {k:k, s:str, bS:x, fs:fs, v2:v2, v3:v3, om:om, Om:Om, mx:mx, core:core, nbig:nbig, r9:Number(x % BigInt(9))};
       rows.push(r); nAll++;
       cV2[v2]=(cV2[v2]||0)+1; cV3[v3]=(cV3[v3]||0)+1;
       cOm[om]=(cOm[om]||0)+1; cOmg[Om]=(cOmg[Om]||0)+1;
@@ -10442,9 +10443,9 @@ function facPaint(){
       '<td class="rl">'+r.v2+'</td><td class="rl">'+r.v3+'</td>'+
       '<td class="rl">'+r.om+'</td><td class="rl">'+r.Om+'</td>'+
       '<td class="rl">'+r.mx+'</td><td class="rl">'+r.core.toString()+'</td>'+
-      '<td class="rl">'+r.nbig+'</td></tr>';
+      '<td class="rl">'+r.nbig+'</td><td class="rl">'+r.r9+'</td></tr>';
   }
-  if(!out.length) h='<tr><td colspan="10" style="text-align:center;color:var(--sub);padding:16px">当前筛选无命中</td></tr>';
+  if(!out.length) h='<tr><td colspan="11" style="text-align:center;color:var(--sub);padding:16px">当前筛选无命中</td></tr>';
   document.getElementById('facTB').innerHTML=h;
   document.getElementById('facInfo').textContent='命中 '+out.length.toLocaleString()+' / '+FAC.rows.length.toLocaleString()+
     ' 条；显示第 '+(out.length?(a+1):0)+'–'+b+' 条；排序 '+FAC.sortKey+' '+(FAC.sortDir>0?'↑':'↓');
@@ -10694,10 +10695,10 @@ function facBind(){
   var clb=document.getElementById('facChartLive'); if(clb) clb.addEventListener('change',facApply);
   var csv=document.getElementById('facCSV'); if(csv) csv.addEventListener('click',function(){
     if(!FAC.built) return;
-    var lines=['N(s),S,质因数分解,v2,v3,omega,Omega,最大素因子,19-smooth核,>19素数个数'];
+    var lines=['N(s),S,质因数分解,v2,v3,omega,Omega,最大素因子,19-smooth核,>19素数个数,S mod 9'];
     for(var i=0;i<FAC.filtered.length;i++){
       var r=FAC.filtered[i];
-      lines.push([r.k,r.s,facFmt(r.fs,false),r.v2,r.v3,r.om,r.Om,r.mx,r.core.toString(),r.nbig].join(','));
+      lines.push([r.k,r.s,facFmt(r.fs,false),r.v2,r.v3,r.om,r.Om,r.mx,r.core.toString(),r.nbig,r.r9].join(','));
     }
     var blob=new Blob(['\ufeff'+lines.join('\r\n')],{type:'text/csv;charset=utf-8'});
     var a=document.createElement('a'); a.href=URL.createObjectURL(blob);
