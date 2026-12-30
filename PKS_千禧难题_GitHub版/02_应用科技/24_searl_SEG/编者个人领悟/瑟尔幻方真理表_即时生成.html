@@ -317,6 +317,8 @@ table.m4km td.asm{background:#f8dcc0;color:#8a4516;font-weight:700}
 #tab-tali .taliLayout{display:grid;grid-template-columns:minmax(0,1.25fr) minmax(320px,0.75fr);gap:14px;align-items:start}
 #tab-tali #taliSvg{background:#f7ecd8;border:1px solid #d9c19a;border-radius:12px;padding:8px;text-align:center;overflow:hidden}
 #tab-tali #taliSvg svg{width:100%;height:auto;display:block;margin:0 auto}
+#tab-tali #taliSvg a{display:block;text-decoration:none;cursor:pointer}
+#tab-tali #taliSvg img{width:100%;height:auto;display:block;margin:0 auto;-webkit-user-drag:element}
 #tab-tali .taliLegend{max-height:660px;overflow:auto;border:1px solid var(--line);border-radius:10px}
 #tab-tali .taliLegend table{width:100%;border-collapse:collapse;font-size:12px}
 #tab-tali .taliLegend th{position:sticky;top:0;background:#f6f0fa;color:#4a1063;font-weight:700;padding:7px 6px;border-bottom:2px solid #d9c6e8;white-space:nowrap}
@@ -2065,6 +2067,7 @@ n 为偶数 :  S ≡ n/2  (mod n)</pre>
     <button type="button" id="taliSvgBtn">导出 SVG</button>
     <button type="button" id="taliPngBtn">导出 PNG</button>
     <button type="button" id="taliCsvBtn">导出圈层明细 CSV</button>
+    <span class="taliNote" style="color:#a2211c;font-weight:700">右键图片 →「图片另存为…」可直接保存到桌面（高清 PNG）</span>
     <span class="taliNote" id="taliInfo"></span>
   </div>
   <div class="taliLayout">
@@ -2072,7 +2075,7 @@ n 为偶数 :  S ≡ n/2  (mod n)</pre>
     <div class="taliLegend" id="taliLegend"></div>
   </div>
   <div class="card taliNote" style="margin-top:10px">
-  <b>读图规则</b>：① <b>内 → 外</b>＝<span class="mono">N(s) = 8 → 9 → 10 → …</span> 连续递增（不跳跃）；② 每圈字数按 <span class="mono">3·5·8·13·21·34·55·89</span> Fibonacci 增长，圈内每个线和 S <b>只写一次、不重复</b>，三色印按序号循环；
+  <b>读图规则</b>：① <b>内 → 外</b>＝<span class="mono">N(s) = 8, 8+step, 8+2·step, …</span> 按所选步长递增（step 默认 1）；② 每圈字数按 <span class="mono">3·5·8·13·21·34·55·89</span> Fibonacci 增长，圈内每个线和 S <b>只写一次、不重复</b>，三色印按序号循环；
 ③ 图面不标 <span class="mono">N(s)</span> 与 <span class="mono">ω</span>，圈层与三项 ω 见右侧明细，中心符胆注明 <span class="mono">↻/↺</span> 书写方向；
   ④ 字体按 <span class="mono">min(圈宽×0.78, 字槽弧长÷位数系数, 30px)</span> 自动调节；
   ⑤ 相邻圈相位逐圈累加可调角 <span class="mono">φ</span>（默认黄金角 137.507764° = 360°×(1−1/Φ)，Φ=(1+√5)/2），形成向日葵种子式黄金比叶序螺旋；φ=0 即径向对齐；
@@ -11595,7 +11598,7 @@ function taliRender(){
   var n=(TALI.rings===0?Math.min(gs.length,144):Math.min(TALI.rings,gs.length));
   if(n<1){
     host.innerHTML='<div style="padding:60px 20px;color:#a2211c;font-weight:700">当前吉凶过滤无命中，请切换过滤档或降低阈值 m</div>';
-    TALI.svg=''; TALI.rows=[];
+    TALI.svg=''; TALI.rows=[]; TALI._seq=(TALI._seq||0)+1; if(TALI._pngTimer){clearTimeout(TALI._pngTimer);TALI._pngTimer=null;}
     document.getElementById('taliInfo').textContent='当前吉凶过滤无命中';
     document.getElementById('taliLegend').innerHTML='<table><tbody><tr><td>无命中</td></tr></tbody></table>';
     return;
@@ -11642,8 +11645,15 @@ function taliRender(){
   s+='<text x="'+cx+'" y="'+(cy+61)+'" text-anchor="middle" dominant-baseline="central" font-family="Consolas,monospace" font-size="11" fill="'+th.txt+'">'+
      '3·5·8·13·… · '+dirSym+'</text>';
   s+='</svg>';
-  host.innerHTML=s;
   TALI.svg=s; TALI.rows=rings;
+  var seq=(TALI._seq||0)+1; TALI._seq=seq;
+  if(TALI._pngTimer){clearTimeout(TALI._pngTimer);TALI._pngTimer=null;}
+  var svgUrl=(window.URL&&URL.createObjectURL)?URL.createObjectURL(new Blob([s],{type:'image/svg+xml;charset=utf-8'})):('data:image/svg+xml;charset=utf-8,'+encodeURIComponent(s));
+  if(TALI._svgUrl&&TALI._svgUrl.indexOf('blob:')===0){try{URL.revokeObjectURL(TALI._svgUrl);}catch(e){}}
+  TALI._svgUrl=svgUrl;
+  var baseName='数字能量同心圆符咒_d'+TTR.dim+'_m'+FAC.m+'_'+n+'圈_步'+TALI.step;
+  host.innerHTML='<a id="taliImgLink" download="'+baseName+'.svg" title="右键图片 → 图片另存为… 保存到桌面；左键点击直接下载">'+'<img id="taliImg" alt="数字能量同心圆符咒" src="'+svgUrl+'" draggable="true" style="width:100%;height:auto;display:block;margin:0 auto">'+'</a>';
+  taliMakePng(s,seq,baseName);
   var modeName=(TALI.mode==='fuse'?'S↑+ω↓':(TALI.mode==='om'?'ω↓':'S↑'))+' / '+(FAC81_LUCKNAME[TALI.luck]||TALI.luck);
   var msg='已生成 '+n+' 圈（N(s) 步长 '+TALI.step+'，自 8 起；灵数9 ∩ '+(FAC81_LUCKNAME[TALI.luck]||TALI.luck)+' 扩展池 '+taliSource().length.toLocaleString()+' 条）'+
     ' · Fibonacci 字数 3→5→8→13→21→34→55→89（1 串数字 = 1 字，圈内不重复，实际 '+minSlots+'–'+maxSlots+' 字）'+
@@ -11686,6 +11696,32 @@ function taliSync(){
   if(ph<0) ph=0; if(ph>360) ph=360;
   TALI.phase=ph;
   document.getElementById('taliPhaseRange').value=String(Math.min(180,ph));
+}
+function taliMakePng(svg,seq,baseName){
+  TALI._pngTimer=setTimeout(function(){
+    if(seq!==TALI._seq) return;
+    var img=new Image(), u=URL.createObjectURL(new Blob([svg],{type:'image/svg+xml;charset=utf-8'}));
+    img.onload=function(){
+      try{
+        var cv=document.createElement('canvas'); cv.width=2400; cv.height=2400;
+        cv.getContext('2d').drawImage(img,0,0,2400,2400);
+        cv.toBlob(function(b){
+          URL.revokeObjectURL(u);
+          if(!b||seq!==TALI._seq) return;
+          if(TALI._pngUrl){try{URL.revokeObjectURL(TALI._pngUrl);}catch(e){}}
+          TALI._pngUrl=URL.createObjectURL(b);
+          var el=document.getElementById('taliImg');
+          if(el&&seq===TALI._seq){
+            el.src=TALI._pngUrl; el.setAttribute('data-png','1');
+            var a=document.getElementById('taliImgLink');
+            if(a) a.setAttribute('download',baseName+'.png');
+          }
+        },'image/png');
+      }catch(e){ URL.revokeObjectURL(u); }
+    };
+    img.onerror=function(){ URL.revokeObjectURL(u); };
+    img.src=u;
+  },180);
 }
 function taliDownload(name,blob){
   var a=document.createElement('a'); a.href=URL.createObjectURL(blob); a.download=name; a.click();
