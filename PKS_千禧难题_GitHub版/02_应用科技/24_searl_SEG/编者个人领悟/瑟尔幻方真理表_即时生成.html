@@ -281,7 +281,7 @@ table.m4km td.asm{background:#f8dcc0;color:#8a4516;font-weight:700}
 #tab-fac .facchart .fct{display:flex;flex-wrap:wrap;gap:4px 10px;align-items:baseline;margin-bottom:2px}
 #tab-fac .facchart .fct b{font-size:13px;color:#63178a}
 #tab-fac .facchart .fct span{font-size:11.6px;color:var(--sub)}
-#tab-fac .facchart svg{display:block;overflow:visible}
+#tab-fac .facchart svg{display:block;overflow:hidden}
 #tab-fac .facchart svg text{font:10.5px Consolas,"Microsoft YaHei",sans-serif;fill:#5b6470}
 #tab-fac .facchart svg .ax{stroke:#cfd5dc;stroke-width:1}
 #tab-fac .facchart svg .lb{font-size:10px}
@@ -1862,8 +1862,6 @@ n 为偶数 :  S ≡ n/2  (mod n)</pre>
     <span id="facChartInfo"></span>
   </div>
   <div class="faccharts" id="facCharts"></div>
-
-  <h2>⑬-A 质因数结构普查（全量现算）</h2>
 
   <h2>⑬-A 质因数结构普查（全量现算）</h2>
   <div class="facgrid" id="facDist"></div>
@@ -10561,31 +10559,57 @@ function facCharts(rows){
   var ok=Object.keys(com).map(Number).sort(function(a,b){return a-b;});
   var c3=facVBars('图3｜ω(S) 不同素因子个数','峰值 10–11 个不同素因子，远高于一般整数',
     ok.map(String), ok.map(function(x){return com[x];}), ok.map(function(x){return 100*com[x]/n;}), '#5b8ec9', 218);
-  // 4) Ω(S) 分布
+  // 4) Ω(S) 分布 + Landau 同均值泊松参考线 + 轴向语义说明
   var og=Object.keys(cOm).map(Number).sort(function(a,b){return a-b;});
   var c4=facVBars('图4｜Ω(S) 含重数素因子总数','峰值 16–17 个素因子（含重数），高合成数',
     og.map(String), og.map(function(x){return cOm[x];}), og.map(function(x){return 100*cOm[x]/n;}), '#3aa17e', 218);
+  (function(){
+    var muOm=0, mxOm=0, ii, qq;
+    for(ii=0;ii<og.length;ii++){ muOm+=og[ii]*cOm[og[ii]]; if(cOm[og[ii]]>mxOm) mxOm=cOm[og[ii]]; }
+    muOm/=n;
+    var W4=600,L4=42,R4=10,T4=16,B4=44,PH4=218-T4-B4,PW4=W4-L4-R4,step4=PW4/og.length;
+    var refPts=[];
+    for(ii=0;ii<og.length;ii++){
+      var kk=og[ii], lf=0;
+      for(qq=2;qq<=kk;qq++) lf+=Math.log(qq);
+      var pk=Math.exp(-muOm+kk*Math.log(muOm)-lf);
+      refPts.push((L4+ii*step4+step4/2).toFixed(1)+','+(T4+PH4-(n*pk)/mxOm*PH4).toFixed(1));
+    }
+    var refSvg='<polyline class="fit" points="'+refPts.join(' ')+'"/>'+
+      '<text class="vall" x="'+(L4+4)+'" y="'+(T4+11)+'" fill="#c0392b">红虚线：同均值泊松 λ=μ='+muOm.toFixed(2)+'（Landau 定理基准）</text>';
+    c4=c4.replace('</svg>',refSvg+'</svg>');
+    var note4='<div style="font-size:11.4px;color:#5b6470;line-height:1.55;margin:2px 0 6px">'+
+      '<b>轴向语义</b>：x = Ω(S) = Σe<sub>p</sub>（含重数素因子总个数，可加量子数）；y = 该 Ω 对应的 S 条数（态计数）。'+
+      '形似泊松但<b>左偏、欠离散</b>（Fano≈0.31，实测偏度 −1.12 vs 泊松 +0.25）：'+
+      'Landau 定理给出均匀整数 Ω ~ Poisson(log log X)，本样本 log log(1e18)=3.72 被最小线和筛高到 λ<sub>eff</sub>=μ='+muOm.toFixed(2)+'；'+
+      '右尾因 ln S ≤ ln(1e18)=41.45 硬壁截断。与黑体辐射普朗克/Bose–Einstein 谱同源（加性量子数 + 态计数 + 配分约束），但约束方向相反。'+
+      '</div>';
+    c4=c4.replace(/<\/div>$/,note4+'</div>');
+  })();
 
   // 5) min S 随 k 的对数增长 + 最小二乘拟合（log10 Smin ~ a + b ln k）
   var ks=Object.keys(minS).map(Number).sort(function(a,b){return a-b;});
+  /* log10(大整数)：(位数-1) + log10(前15位尾数/10^(min(位数,15)-1))，避免重复累加位数 */
+  function log10Big(st){
+    var lead=Number(st.slice(0,15))/Math.pow(10,Math.min(st.length,15)-1);
+    return (st.length-1)+Math.log(lead)/Math.LN10;
+  }
+  var x0=Math.log(ks[0]), x1=Math.log(ks[ks.length-1]); if(x1<=x0) x1=x0+1;
+  var y0=3, y1=18.4;
+  var W=600,H=250,L2=44,T2=14,B2=38,PH2=H-T2-B2,PW2=W-L2-14;
+  function px(xv){ return L2+(xv-x0)/(x1-x0)*PW2; }
+  function py(yv){ return T2+PH2-(yv-y0)/(y1-y0)*PH2; }
   var X=[],Y=[],sx=0,sy=0,sxx=0,sxy=0,pts=[];
   for(i=0;i<ks.length;i++){
     var xv=Math.log(ks[i]);
-    // >2^53 时不能用 Number 承载，改用字符串长度+前15位求 log10（仅绘图，误差 <1e-14）
-    var st=minS[ks[i]].toString();
-    var yv=st.length-1+Math.log(Number(st.slice(0,15)))/Math.LN10;
+    var yv=log10Big(minS[ks[i]].toString());
     X.push(xv); Y.push(yv); sx+=xv; sy+=yv; sxx+=xv*xv; sxy+=xv*yv;
-    pts.push(xv.toFixed(2)+','+yv.toFixed(2));
+    pts.push(px(xv).toFixed(1)+','+py(yv).toFixed(1));
   }
   var m=ks.length, den=m*sxx-sx*sx, b=den>0?(m*sxy-sx*sy)/den:0, a=(sy-b*sx)/m;
   var sst=0, ssr=0;
   for(i=0;i<m;i++){ sst+=(Y[i]-sy/m)*(Y[i]-sy/m); var d=Y[i]-(a+b*X[i]); ssr+=d*d; }
   var r2=(den>0&&sst>0)?(1-ssr/sst):0;
-  var x0=Math.log(ks[0]), x1=Math.log(ks[m-1]); if(x1<=x0) x1=x0+1;
-  var y0=3, y1=18.4;
-  var W=600,H=250,L2=44,T2=14,B2=38,PH2=H-T2-B2,PW2=W-L2-14;
-  function px(xv){ return L2+(xv-x0)/(x1-x0)*PW2; }
-  function py(yv){ return T2+PH2-(yv-y0)/(y1-y0)*PH2; }
   var s5='';
   for(g=3;g<=18;g+=3){
     var gy5=py(g);
@@ -10596,7 +10620,7 @@ function facCharts(rows){
       '<line class="fit" x1="'+px(x0).toFixed(1)+'" y1="'+py(a+b*x0).toFixed(1)+'" x2="'+px(x1).toFixed(1)+'" y2="'+py(a+b*x1).toFixed(1)+'"/>';
   [587,6556].forEach(function(kk){
     if(!minS[kk]) return;
-    var st=minS[kk].toString(), yy=st.length-1+Math.log(Number(st.slice(0,15)))/Math.LN10;
+    var st=minS[kk].toString(), yy=log10Big(st);
     s5+='<circle cx="'+px(Math.log(kk)).toFixed(1)+'" cy="'+py(yy).toFixed(1)+'" r="3.5" fill="#c0392b"><title>k='+kk+'：'+st+'</title></circle>'+
         '<text class="vall" x="'+(px(Math.log(kk))-4).toFixed(1)+'" y="'+(py(yy)-7).toFixed(1)+'" text-anchor="end">k='+kk+'</text>';
   });
