@@ -137,6 +137,7 @@ button.blue{background:#25a8c9;color:#fff}
     <input type="range" id="baseR" min="1.05" max="2.4" step="0.05" value="1.55">
     <div class="row"><span>骨架上收高度 ×H</span><span id="v_topY">0.60</span></div>
     <input type="range" id="topY" min="0" max="1" step="0.01" value="0.6">
+    <label style="display:flex;gap:6px;align-items:center;font-size:12px;margin:4px 0 2px"><input type="checkbox" id="trimTop">省料收口：切掉受载点（触点/抱箍顶）以上的悬空肋尖与带尾</label>
     <div class="row"><span>三点相位角</span><span id="v_phase">0°</span></div>
     <input type="range" id="phase" min="0" max="120" step="5" value="0">
 
@@ -55214,6 +55215,7 @@ function cradleDims(model, P) {
 function addCradle(model, P, quality, addRaw, cParts) {
   if (P.cradle === 'none' || !model) return;
   if (P.cradle === 'tripod') { addTripodCradle(model, P, quality, addRaw, cParts); return; }
+  const H = model.H, R = model.R;   // 连杆定位用（足垫半径 R*baseR、足垫高度 H*baseY）
   const fineR = vertexProfile(model), sides = quality < 1 ? 20 : 48;
   const d = cradleDims(model, P);
   const rIn = y => fineR(Math.max(y, 0)) + 0.04;
@@ -55224,6 +55226,25 @@ function addCradle(model, P, quality, addRaw, cParts) {
   prof.push([rIn(d.yTop), d.yTop]);
   for (let k = N - 1; k >= 1; k--) { const y = d.yb + (d.yTop - d.yb) * k / N; prof.push([rIn(y), y]); }
   addRaw('托底_' + (d.disc ? '托盘' : '托杯'), 'base', latheSoup(prof, sides), 0xc98b52);
+  // 托杯 / 托盘是绕轴旋成的独立整圈筒，与三只足垫之间有 Δr = rBase − rOut ≈ 10 mm 的环缝 → 底部圆筒
+  // 会与支架其余部分脱开、只是一个放在地上的独立筒。在「足垫柱高度区 ∩ 托杯壁高度区」内、沿三只足垫
+  // 同一相位（phase + 0/120/240）各加一根径向连杆：起点埋进托杯外壁 0.6 mm，终点埋进足垫柱轴线，
+  // 使 托杯/托盘 ↔ 足垫柱 ↔ 主压肋 ↔ 基座拉环 连成一整件。
+  const yBaseMm = H * P.baseY;
+  const yLink = clamp(0.5 * yBaseMm, d.yb + 0.15 * (d.yTop - d.yb), Math.max(d.yb + 0.02, d.yTop - 0.1));
+  const rL = rOut(yLink), rFoot = R * P.baseR, thC = P.thick * (R / 12);
+  const rC = Math.max(0.9, thC * 0.9);
+  if (rFoot > rL + 0.2) {
+    for (let i = 0; i < 3; i++) {
+      const a = (i * 120 + P.phase) * Math.PI / 180;
+      const p1 = V3((rL - 0.6) * Math.cos(a), yLink, (rL - 0.6) * Math.sin(a));
+      const p2 = V3(rFoot * Math.cos(a), yLink, rFoot * Math.sin(a));
+      const soup = mergeSoup(
+        tubeBetween(p1, p2, rC, quality < 1 ? 6 : 8),
+        sphereSoup(p2, rC * 1.2, quality < 1 ? 6 : 8, 6));
+      addRaw('托底_连接杆_' + (i + 1), 'base', soup, 0xc98b52);
+    }
+  }
 }
 
 /* ---- 三点托底：BESO 思想「只保留传力路径」—— 等边三角形 3 个球头托点直接在底面托住，
@@ -55370,6 +55391,16 @@ function buildStand(model, P, quality = 1) {
   // 1) 三足基座：水平释放 → 环向受拉构件（橙）
   // topY ∈ [0,1]；0 表示骨架不上收（贴合底足平面），下限保护避免曲线退化
   const yBase = H * P.baseY, yTop = Math.max(yBase + 0.02 * H, H * P.topY), span = yTop - yBase;
+  // 省料收口（BESO 删料）：主压肋与缠绕拉带只保留到「最高有效受载高度」～= 触碰软垫顶 / 抱箍上沿，
+  // 之上只留一个构件厚度作包边。再往上的肋尖与带尾没有任何约束、也不在传力路径上，是纯悬臂死料。
+  let yStop = yTop;
+  if (P.trimTop) {
+    const padTop = (P.contacts || []).reduce((m, c) => Math.max(m, c.y * H), 0);
+    const yc = padTop > 0 ? padTop + ((P.design && P.design.padH) || 2.0) * 0.6 + 0.6 : 0;
+    const hoopTy = P.hoops > 1 ? 0.82 : 0.53;
+    const yh = yBase + span * hoopTy + 0.035 * H * P.wave + th;
+    yStop = Math.min(yTop, Math.max(yc, yh, yBase + 0.1 * span) + Math.max(th * 0.9, 0.8));
+  }
   const rBase = R * P.baseR;
   const foot = [];
   for (let i = 0; i < 3; i++) {
@@ -55402,8 +55433,9 @@ function buildStand(model, P, quality = 1) {
       [0.90, -0.06, 1.06]
     ];
     const nCtrl = 30;
+    const ribTyMax = Math.min(0.90, (yStop - yBase) / span);
     for (let k = 0; k <= nCtrl; k++) {
-      const ty = 0.90 * k / nCtrl;
+      const ty = ribTyMax * k / nCtrl;
       let s = 0;
       while (s < ctrl.length - 2 && ty > ctrl[s + 1][0]) s++;
       const c0 = ctrl[s], c1 = ctrl[s + 1];
@@ -55443,8 +55475,9 @@ function buildStand(model, P, quality = 1) {
     const pts = [];
     const a0 = (i * 360 / strands + P.phase + 24) * Math.PI / 180;
     const n = 40;
+    const uMax = Math.min(1, Math.max(0.12, ((yStop - yBase) / span - 0.08) / 0.88));
     for (let k = 0; k <= n; k++) {
-      const u = k / n;
+      const u = (k / n) * uMax;
       const y = yBase + span * (0.08 + u * 0.88);
       const a = a0 + u * P.turns * Math.PI * 2 + P.wave * 0.5 * Math.sin(u * Math.PI * 2 * P.waves);
       const r = hugR(y, a, prof(y) + th * 1.1 + 0.03 * R * Math.sin(u * Math.PI * 2 * P.waves));
@@ -55489,7 +55522,7 @@ const P = {
   turns: 0.85, wave: 1.0, waves: 2, strands: 3, hoops: 3,
   linkMode: 'nodes', linkCount: 3, linkSize: 1.0, bottomRing: 'ring',
   mass: 41.6, density: 2.65, volume: 15.71, materialLocked: true,
-  supportMat: 'PLA', design: null, note: '', contacts: [], cradle: 'tripod',
+  supportMat: 'PLA', design: null, note: '', contacts: [], cradle: 'tripod', trimTop: false,
   crystalMode: 'solid', crystalColor: '#2fc06a', hsvHue: 0, hsvSpan: 300, hsvSat: 0.85, hsvVal: 0.95
 };
 
@@ -55895,6 +55928,7 @@ function setParamUI(k, v) {
   P[k] = v;
   const el = $(k === 'cradle' ? '#cradleMode' : '#' + k);
   if (el && (el.type === 'range' || el.tagName === 'SELECT')) el.value = v;
+  else if (el && el.type === 'checkbox') el.checked = !!v;
   const lab = $('#v_' + k);
   if (lab && PARAM_FMT[k]) lab.textContent = PARAM_FMT[k](v);
 }
@@ -55931,7 +55965,7 @@ function autoSchemeParams(kind) {
       topY: +clamp(yFrac + 0.15, 0.36, 0.5).toFixed(2),
       turns: 0.45, wave: 0.6, waves: 1, strands: 2, hoops: 1,
       linkMode: 'nodes', linkCount: 2, linkSize: 0.8,
-      bottomRing: 'none', cradle: heavy ? 'tripod' : 'none'
+      bottomRing: 'none', cradle: heavy ? 'tripod' : 'none', trimTop: true
     };
   }
   // 美感：舒展 S 缠带（0.85 圈 / 双波）、双底环收束、三箍等距、比例取 1 : 1.5 : 0.60 黄金段
@@ -55943,7 +55977,7 @@ function autoSchemeParams(kind) {
     topY: +clamp(yFrac + 0.31, 0.56, 0.7).toFixed(2),
     turns: 0.85, wave: 1.0, waves: 2, strands: 3, hoops: 3,
     linkMode: 'nodes', linkCount: 3, linkSize: 1.0,
-    bottomRing: 'double', cradle: 'tripod'
+    bottomRing: 'double', cradle: 'tripod', trimTop: false
   };
 }
 // 用临时参数跑一次 buildStand 量骨料（不渲染、不落盘）
@@ -56046,6 +56080,7 @@ function bindUI() {
     rebuild();
   });
   $('#cradleMode').addEventListener('change', e => { P.cradle = e.target.value; rebuild(); });
+  $('#trimTop').addEventListener('change', e => { P.trimTop = e.target.checked; rebuild(); });
   bind('phase', 'phase', v => v.toFixed(0) + '°');
   // 物理联动：ρ 锁定（实心 SiO₂）或自选（导入物），始终满足 m = ρ·V
   $('#mass').addEventListener('input', e => syncMassUI(+e.target.value));
